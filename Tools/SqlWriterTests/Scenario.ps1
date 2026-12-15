@@ -154,7 +154,7 @@ $pin=(& "$bin/mRemoteNG.exe" --sql-binding-fingerprint $server $db | Out-String)
   (Node $t).Name='Drift'
   Exec $c 'ALTER TABLE dbo.tblCons ADD LabDrift int NULL'
   try{
-   Expect-Failure schemaDrift {Save-Tree $t} 'DataException|DBConcurrencyException'
+   Expect-Failure schemaDrift {Save-Tree $t} 'DataException|SqlWriterException|DBConcurrencyException'
    Assert-Lab (!(Writable ($loader.Load()))) 'Drift still writable'
   }finally{Exec $c 'ALTER TABLE dbo.tblCons DROP COLUMN LabDrift'}
   Exec $c "UPDATE dbo.tblRoot SET Name='Temporary'"
@@ -164,7 +164,7 @@ $pin=(& "$bin/mRemoteNG.exe" --sql-binding-fingerprint $server $db | Out-String)
   $pin=Get-Content $path
   try{
     ('0'*64)|Set-Content $path
-    Expect-Failure revokedBinding {Save-Tree $t} 'DataException'
+    Expect-Failure revokedBinding {Save-Tree $t} 'SqlWriterException'
   }finally{$pin|Set-Content $path}
  }
  if($scenario -eq 'recovery'){
@@ -255,6 +255,23 @@ $pin=(& "$bin/mRemoteNG.exe" --sql-binding-fingerprint $server $db | Out-String)
    $result=Scalar $guest $query
    Assert-Lab ($null -eq $result) 'Capability gate accepted missing rights'
    Result restricted 'Probe denied, no grants modified'
+   Exec $guest @"
+REVERT;
+CREATE USER [SyntheticWriter] WITHOUT LOGIN;
+GRANT SELECT, VIEW DEFINITION ON dbo.tblRoot TO SyntheticWriter;
+GRANT SELECT, VIEW DEFINITION, INSERT, UPDATE ON dbo.tblUpdate TO SyntheticWriter;
+GRANT SELECT, VIEW DEFINITION, INSERT, UPDATE, DELETE ON dbo.tblCons TO SyntheticWriter;
+GRANT SELECT ON dbo.tblExternalTools TO SyntheticWriter;
+EXECUTE AS USER='SyntheticWriter';
+"@
+   Assert-Lab ((Scalar $guest $query) -cmatch '^[A-F0-9]{64}$') 'Minimal grants rejected'
+   Assert-Lab ((Scalar $guest "SELECT COUNT_BIG(*) FROM dbo.tblRoot WITH (HOLDLOCK)") -eq 1) 'Root lock'
+   Assert-Lab ((Scalar $guest "SELECT SUM(HAS_PERMS_BY_NAME(t,'OBJECT',p)) FROM (VALUES('dbo.tblRoot','UPDATE'),('dbo.tblRoot','INSERT'),('dbo.tblRoot','DELETE'),('dbo.tblUpdate','DELETE')) d(t,p)") -eq 0) 'Excess rights'
+   Exec $guest "UPDATE dbo.tblUpdate SET LastUpdate=GETUTCDATE(); IF @@ROWCOUNT=0 INSERT dbo.tblUpdate VALUES(GETUTCDATE()); UPDATE dbo.tblCons SET Name=N'Grant check' WHERE ConstantID=N'fixture-child';"
+   Assert-Lab ((Scalar $guest "SELECT COUNT(*) FROM dbo.tblCons WHERE Name=N'Grant check'") -eq 1) 'Limited writer DML'
+   Exec $guest "REVERT; DENY UPDATE ON dbo.tblCons (Name) TO SyntheticWriter; EXECUTE AS USER='SyntheticWriter';"
+   Assert-Lab ((Scalar $guest $query) -is [DBNull]) 'Column denial ignored'
+   Result leastPrivilege 'Root read only, marker insert/update, row edit and column denial verified'
   }finally{try{Exec $guest 'REVERT; IF @@TRANCOUNT>0 ROLLBACK;'}finally{$guest.Dispose()}}
  }
  if($scenario -eq 'exit'){

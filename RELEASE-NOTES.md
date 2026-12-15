@@ -2,7 +2,7 @@
 
 ## Installer changes
 
-- Close the Praetorian application and back up your settings before you begin. Run the x64 MSI directly over 1.1.0 or 1.1.1. No manual removal is required. The upgrade uses the existing installation directory and leaves your connection files and profile in place.
+- Close the Praetorian application and back up your settings before you begin. Run the x64 MSI directly over 1.1.1. Direct upgrade from 1.1.0 has not been qualified. No manual removal is required. The upgrade uses the existing installation directory and leaves your connection files and profile in place.
 - Start the application from **Praetorian Systems → mRemoteNG** in Start or **mRemoteNG - Praetorian Systems** on the desktop. Setup manages both shortcuts. Keep the managed 1.1.1 shortcut in place for upgrade. If setup detects an unrelated shortcut, check its ownership before renaming it.
 - Interactive setup displays a completion dialog after successful installation or upgrade. For unattended installation or upgrade, run `msiexec /i mRemoteNG-1.1.2-x64.msi /qn /norestart` from an elevated prompt. Check the exit code and restart if requested.
 - The application still requires the x64 .NET 10 Desktop Runtime at 10.0.16 or a later 10.0 servicing level. The runtime is separate. Verify the signature, publisher, timestamp and published checksum. If the private signing chain is unrecognized, stop and consult your administrator.

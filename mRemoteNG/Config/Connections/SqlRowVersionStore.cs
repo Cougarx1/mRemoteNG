@@ -34,10 +34,11 @@ internal sealed class SqlRowVersionStore
     private static DBConcurrencyException Conflict() =>
         new("SQL has changed. Export any pending edits, reload the tree and reapply your changes.");
 
+    // A shared lock held to commit protects the immutable root without requiring write access.
     private static bool RootMatches(RootNodeInfo root, SqlConnection db, SqlTransaction? tx, bool writing)
     {
         using var cmd = new SqlCommand("SELECT Name,Protected,Export,ConfVersion FROM dbo.tblRoot" +
-            (writing ? " WITH (UPDLOCK,HOLDLOCK)" : ""), db, tx);
+            (writing ? " WITH (HOLDLOCK)" : ""), db, tx);
         using var reader = cmd.ExecuteReader();
         return reader.Read() && Equals(reader[0], root.SqlRootStoredNameBaseline) &&
                Equals(reader[1], root.SqlRootStoredProtectedBaseline) &&
@@ -244,7 +245,7 @@ internal sealed class SqlRowVersionStore
                 col.DataType == typeof(bool) ? SqlDbType.Bit :
                 col.DataType == typeof(int) ? SqlDbType.Int :
                 col.DataType == typeof(DateTime) ? SqlDbType.DateTime :
-                throw new DataException("Unsupported SQL field type.");
+                throw new SqlWriterException("Unsupported SQL field type. Verify the schema before saving.");
             var p = cmd.Parameters.Add("@v" + names.Count, type);
             if (type == SqlDbType.NVarChar) p.Size = col.MaxLength;
             p.Value = change.Proposed![field];
@@ -269,6 +270,12 @@ internal sealed class SqlRowVersionStore
         if (!Equals(cmd.ExecuteScalar(), 1)) throw Conflict();
     }
 
+    internal static void VerifyStoredValue(object stored, object proposed)
+    {
+        if (!SameValue(stored, proposed))
+            throw new SqlWriterException("SQL changed a value during storage. Save rolled back. Check column types and encoding before retrying.");
+    }
+
     private static void VerifyReadback(DataTable rows, DataTable before, DataTable view, List<Change> changes)
     {
         ValidateTree(rows);
@@ -290,7 +297,7 @@ internal sealed class SqlRowVersionStore
                 }
                 if (change != null && change.Fields.Contains(name))
                 {
-                    if (name != "LastChange" && !SameValue(row[col], change.Proposed![name])) throw Conflict();
+                    if (name != "LastChange") VerifyStoredValue(row[col], change.Proposed![name]);
                 }
                 else if (old != null && !SameValue(row[col], old[name])) throw Conflict();
             }

@@ -42,15 +42,22 @@ internal static class SqlRowVersionLayout
           OR INDEX_COL(N'dbo.tblCons',1,1)<>N'ConstantID'
           OR NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=@c AND name=N'RowVersion'
                          AND system_type_id=189 AND is_nullable=0)
-          OR EXISTS (SELECT 1 FROM (VALUES(N'dbo.tblRoot'),(N'dbo.tblCons'),(N'dbo.tblUpdate')) o(n)
-                     CROSS JOIN (VALUES('VIEW DEFINITION'),('SELECT'),('INSERT'),('UPDATE'),('DELETE')) p(n)
-                     WHERE ISNULL(HAS_PERMS_BY_NAME(o.n,'OBJECT',p.n),0)<>1)
           OR EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id IN (@r,@c,@u)
                      AND (c.is_computed=1 OR c.is_hidden=1 OR c.is_masked=1 OR c.encryption_type IS NOT NULL
-                       OR c.generated_always_type<>0 OR c.user_type_id<>c.system_type_id
-                       OR ISNULL(HAS_PERMS_BY_NAME(N'dbo.'+OBJECT_NAME(c.object_id),'OBJECT','SELECT',c.name,'COLUMN'),0)<>1
-                       OR ISNULL(HAS_PERMS_BY_NAME(N'dbo.'+OBJECT_NAME(c.object_id),'OBJECT','UPDATE',c.name,'COLUMN'),0)<>1))
+                       OR c.generated_always_type<>0 OR c.user_type_id<>c.system_type_id))
           RETURN;
+        IF EXISTS (SELECT 1 FROM (VALUES(N'dbo.tblRoot'),(N'dbo.tblCons'),(N'dbo.tblUpdate')) o(n)
+                   CROSS JOIN (VALUES('VIEW DEFINITION'),('SELECT'),('INSERT'),('UPDATE'),('DELETE')) p(n)
+                   WHERE (p.n IN ('SELECT','VIEW DEFINITION') OR o.n=N'dbo.tblCons'
+                          OR (o.n=N'dbo.tblUpdate' AND p.n IN ('INSERT','UPDATE')))
+                     AND ISNULL(HAS_PERMS_BY_NAME(o.n,'OBJECT',p.n),0)<>1)
+          OR EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id IN (@r,@c,@u)
+                     AND (ISNULL(HAS_PERMS_BY_NAME(N'dbo.'+OBJECT_NAME(c.object_id),'OBJECT','SELECT',c.name,'COLUMN'),0)<>1
+                       OR (c.object_id<>@r AND ISNULL(HAS_PERMS_BY_NAME(N'dbo.'+OBJECT_NAME(c.object_id),'OBJECT','UPDATE',c.name,'COLUMN'),0)<>1)))
+        BEGIN
+          SELECT CAST(NULL AS varchar(64));
+          RETURN;
+        END;
         SELECT CONVERT(varchar(64),HASHBYTES('SHA2_256',CONVERT(nvarchar(max),(
           SELECT CASE c.object_id WHEN @r THEN 1 WHEN @c THEN 2 ELSE 3 END AS t,
                  c.name,c.system_type_id,c.max_length,c.precision,c.scale,c.is_nullable,c.is_identity,
@@ -65,11 +72,12 @@ internal static class SqlRowVersionLayout
     {
         using var cmd = new SqlCommand(Inspect, db, tx);
         using var reader = cmd.ExecuteReader();
-        if (!reader.Read()) throw new DataException("SQL structure or effective permissions do not support editing.");
+        if (!reader.Read()) throw new SqlWriterException("Check SQL schema compatibility and object visibility.");
+        if (reader.IsDBNull(0)) throw new SqlWriterException("SQL permissions are insufficient. Check the writer grants.");
         var identity = new StringBuilder(SqlRowBaseline.Source(db));
         for (int i = 0; i < reader.FieldCount; i++)
         {
-            if (reader.IsDBNull(i)) throw new DataException("Incomplete SQL identity.");
+            if (reader.IsDBNull(i)) throw new SqlWriterException("SQL identity is incomplete. Verify the login and database user.");
             identity.Append('\0').Append(reader.GetValue(i));
         }
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity.ToString())));
@@ -90,7 +98,7 @@ internal static class SqlRowVersionLayout
     {
         var pin = ComputeBinding(db, tx);
         if (!Configured || !string.Equals(File.ReadAllText(BindingFile).Trim(), pin, StringComparison.Ordinal))
-            throw new DataException("This SQL source, account or schema has not been qualified for editing.");
+            throw new SqlWriterException("SQL binding mismatch. Verify the source, account and schema before rebinding.");
         return pin;
     }
 }

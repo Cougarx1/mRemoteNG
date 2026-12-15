@@ -649,6 +649,17 @@ namespace mRemoteNG.Connection
                     Runtime.MessageCollector.AddMessage(MessageClass.InformationMsg, "Successfully saved connections");
                     return ConnectionSaveResult.DurableSaved;
                 }
+                catch (SqlWriterException failure) when (useDatabase)
+                {
+                    Runtime.MessageCollector?.AddMessage(MessageClass.ErrorMsg, failure.Message);
+                    return ConnectionSaveResult.Rejected;
+                }
+                catch (Microsoft.Data.SqlClient.SqlException sql) when (useDatabase &&
+                    SqlWriterException.SaveReason(sql.Number) is { } reason)
+                {
+                    Runtime.MessageCollector?.AddMessage(MessageClass.ErrorMsg, reason);
+                    return ConnectionSaveResult.Failed;
+                }
                 catch (System.Data.DBConcurrencyException conflict) when (useDatabase)
                 {
                     Runtime.MessageCollector?.AddMessage(MessageClass.ErrorMsg, conflict.Message);

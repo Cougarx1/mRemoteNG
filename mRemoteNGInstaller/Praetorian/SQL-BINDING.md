@@ -8,6 +8,19 @@ One installation supports one qualified Windows identity, SQL user, server spell
 
 The binding applies to the qualified reduced 3.2 and 3.6 layouts. Normal XML and native 3.1 behavior are separate. Require a verified protected backup and tested recovery, independent schema and data checks, and SQL enforcement of exclusive Praetorian writes before approval. Other clients can change even a nominally read-only source. A fingerprint alone cannot establish data compatibility or prevent another client writing.
 
+## Prepare the database and administrator tool
+
+Praetorian must be the only writer. The database owner must retire other clients before activation. Even opening a shared catalog in a legacy client can change metadata. Use distinct identities and remove competing write access at SQL Server. A shared Windows identity cannot distinguish applications. Verify the effective grants and a denied write under a separate test identity on an isolated copy. If recovery is needed, restore the verified backup, validate it and rebind. Never save with the older client to undo changes.
+
+The writer checks SELECT and VIEW DEFINITION on dbo.tblRoot, dbo.tblCons and dbo.tblUpdate. It also needs INSERT and UPDATE on dbo.tblCons and dbo.tblUpdate, and DELETE on dbo.tblCons. Keep dbo.tblExternalTools visible. Do not grant root writes or marker deletes for this writer. Check column-level denials and independently check for hidden schema dependencies with an administrator.
+
+Obtain Set-SqlBinding.ps1 from the matching source archive. Verify the following SHA-256 against the authenticated release record and the exact archive bytes before elevation. A checkout with translated line endings may differ. Stop on mismatch. The fingerprint command requires a trusted certificate even if the interactive application allows an exception.
+
+~~~powershell
+$expected = '835452E8C4542E2FAC0CF3BC8B88A48FDAC284E8F180A0AF2E0505FC8A00606D'
+if ((Get-FileHash .\mRemoteNGInstaller\Praetorian\Set-SqlBinding.ps1 -Algorithm SHA256).Hash -ne $expected) { throw 'Binding tool mismatch' }
+~~~
+
 ## Inspect under the intended Windows identity
 
 Close mRemoteNG. In x64 PowerShell on the lab machine, run the following with the previously approved isolated instance and database. Use a standard, non-elevated shell. The command reads SQL metadata, uses the application’s own validation and returns only a fingerprint on success. No credentials go on the command line.

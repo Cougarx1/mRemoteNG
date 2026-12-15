@@ -9,6 +9,34 @@ namespace mRemoteNGTests;
 
 public class SqlRowVersionStoreTests
 {
+    [TestCase(1205, "deadlock")]
+    [TestCase(-2, "uncertain")]
+    [TestCase(1222, "uncertain")]
+    [TestCase(229, "permission")]
+    [TestCase(2628, "column size")]
+    public void SqlFailuresGiveDistinctRecoveryAdvice(int number, string expected) =>
+        Assert.That(SqlWriterException.SaveReason(number), Does.Contain(expected));
+
+    [Test]
+    public void AuthenticationErrorsKeepExistingHandling() =>
+        Assert.That(SqlWriterException.SaveReason(18456), Is.Null);
+
+    [Test]
+    public void CaptureDoesNotEchoRawData()
+    {
+        Assert.That(SqlWriterException.ViewReason(new DataException("marker")), Does.Not.Contain("marker"));
+        Assert.That(SqlWriterException.ViewReason(new SqlWriterException("binding mismatch")), Is.EqualTo("binding mismatch"));
+        Assert.That(SqlWriterException.ViewReason(new DBConcurrencyException()), Does.Contain("Reload"));
+    }
+
+    [Test]
+    public void ConversionLossIsNotAStaleEdit()
+    {
+        var error = Assert.Throws<SqlWriterException>(() => SqlRowVersionStore.VerifyStoredValue("?", "漢"));
+        Assert.That(error!.Message, Does.Contain("encoding").And.Not.Contain("漢"));
+        SqlRowVersionStore.VerifyStoredValue("漢", "漢");
+    }
+
     private static DataTable Rows()
     {
         DataTable rows = new();

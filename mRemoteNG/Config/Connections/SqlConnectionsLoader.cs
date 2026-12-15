@@ -102,7 +102,9 @@ namespace mRemoteNG.Config.Connections
                     or System.IO.IOException or UnauthorizedAccessException or ArgumentException or
                     InvalidOperationException or EncryptionException)
                 {
-                    root.SqlViewReason = "source, schema, permissions or data failed validation";
+                    root.SqlViewReason = SqlWriterException.ViewReason(ex);
+                    App.Runtime.MessageCollector?.AddMessage(Messages.MessageClass.InformationMsg,
+                        $"SQL view-only ({ex.GetType().Name}). {root.SqlViewReason}");
                 }
             }
             ApplyLocalConnectionProperties(root);
