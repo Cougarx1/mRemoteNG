@@ -61,7 +61,7 @@ internal static class SqlRowVersionLayout
           @r,@c,@u;
         """;
 
-    internal static string Require(SqlConnection db, SqlTransaction tx)
+    private static string ComputeBinding(SqlConnection db, SqlTransaction? tx)
     {
         using var cmd = new SqlCommand(Inspect, db, tx);
         using var reader = cmd.ExecuteReader();
@@ -72,7 +72,23 @@ internal static class SqlRowVersionLayout
             if (reader.IsDBNull(i)) throw new DataException("Incomplete SQL identity.");
             identity.Append('\0').Append(reader.GetValue(i));
         }
-        var pin = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity.ToString())));
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity.ToString())));
+    }
+
+    // Only the current Windows identity can request a fingerprint. This command
+    // never opens a connection tree, changes a database or installs a binding.
+    internal static string Fingerprint(string server, string database)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(server);
+        ArgumentException.ThrowIfNullOrWhiteSpace(database);
+        using var connector = new DatabaseConnectors.MSSqlDatabaseConnector(server, database, "", "");
+        connector.Connect();
+        return ComputeBinding((SqlConnection)connector.DbConnection(), null);
+    }
+
+    internal static string Require(SqlConnection db, SqlTransaction tx)
+    {
+        var pin = ComputeBinding(db, tx);
         if (!Configured || !string.Equals(File.ReadAllText(BindingFile).Trim(), pin, StringComparison.Ordinal))
             throw new DataException("This SQL source, account or schema has not been qualified for editing.");
         return pin;

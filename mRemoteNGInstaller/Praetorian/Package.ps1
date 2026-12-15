@@ -51,6 +51,12 @@ try {
  $desktop.SetAttribute('Directory','DesktopFolder')
  $desktop.SetAttribute('Name','$(var.ProductName) - $(var.Publisher)')
  [void]$launcher[0].AppendChild($desktop)
+ # A local SQL authorization must never survive a new launcher or removal.
+ $binding=$doc.CreateElement('RemoveFile',$ns)
+ $binding.SetAttribute('Id','ClearSqlRowVersionBinding')
+ $binding.SetAttribute('Name','mRemoteNG.SqlRowVersion.sha256')
+ $binding.SetAttribute('On','both')
+ [void]$launcher[0].ParentNode.AppendChild($binding)
  $removeMenu=$doc.CreateElement('RemoveFolder',$ns)
  $removeMenu.SetAttribute('Id','RemoveEditionMenu')
  $removeMenu.SetAttribute('Directory','EditionMenu')

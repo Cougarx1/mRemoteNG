@@ -37,6 +37,28 @@ bool serviced(const std::wstring& root) {
     } while(!found && FindNextFileW(search,&entry));
     FindClose(search); return found;
 }
+// Only a single detected predecessor may own the existing advertised launcher.
+// FindRelatedProducts runs before this action in both UI and execute sequences.
+static bool predecessorShortcut(MSIHANDLE session, const std::wstring& path) {
+    wchar_t prior[MAX_GUID_CHARS + 1]{};
+    DWORD length = _countof(prior);
+    if (MsiGetPropertyW(session, L"WIX_UPGRADE_DETECTED", prior, &length) != ERROR_SUCCESS ||
+        length != MAX_GUID_CHARS) return false;
+
+    wchar_t product[MAX_GUID_CHARS + 1]{}, component[MAX_GUID_CHARS + 1]{};
+    wchar_t feature[MAX_FEATURE_CHARS + 1]{};
+    if (MsiGetShortcutTargetW(path.c_str(), product, feature, component) != ERROR_SUCCESS ||
+        _wcsicmp(prior, product) != 0 || wcscmp(feature, L"Application") != 0 ||
+        _wcsicmp(component, L"{3E69448E-290F-5CC0-AA2B-755F9B6813BD}") != 0) return false;
+
+    wchar_t related[MAX_GUID_CHARS + 1]{};
+    for (DWORD i = 0; MsiEnumRelatedProductsW(L"{0FA41C93-8049-438A-9C30-4FB225B1AC94}", 0,
+                                             i, related) == ERROR_SUCCESS; ++i) {
+        if (_wcsicmp(product, related) == 0) return true;
+    }
+    return false;
+}
+
 // Refuse servicing the running edition before Windows Installer removes any files.
 // Other editions use the same executable name, so compare the installed path as well.
 static UINT checkEdition(MSIHANDLE session) {
@@ -72,7 +94,15 @@ static UINT checkEdition(MSIHANDLE session) {
     if (FAILED(SHGetFolderPathW(nullptr, CSIDL_COMMON_DESKTOPDIRECTORY, nullptr, SHGFP_TYPE_CURRENT, folder)))
         return ERROR_INSTALL_FAILURE;
     const auto link = std::wstring(folder) + L"\\mRemoteNG - Praetorian Systems.lnk";
-    return MsiSetPropertyW(session, L"DesktopNameInUse", isFile(link) ? L"1" : nullptr);
+    const DWORD attributes = GetFileAttributesW(link.c_str());
+    bool occupied = true;
+    if (attributes == INVALID_FILE_ATTRIBUTES) {
+        const DWORD error = GetLastError();
+        occupied = error != ERROR_FILE_NOT_FOUND && error != ERROR_PATH_NOT_FOUND;
+    } else if (!(attributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT))) {
+        occupied = !predecessorShortcut(session, link);
+    }
+    return MsiSetPropertyW(session, L"DesktopNameInUse", occupied ? L"1" : nullptr);
 }
 
 extern "C" __declspec(dllexport) UINT __stdcall DetectRuntime(MSIHANDLE session) {

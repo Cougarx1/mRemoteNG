@@ -39,6 +39,26 @@ namespace mRemoteNG.App
         [STAThread]
         public static void Main(string[] args)
         {
+            if (args.Length > 0 && string.Equals(args[0], "--sql-binding-fingerprint", StringComparison.OrdinalIgnoreCase))
+            {
+                Environment.ExitCode = 2;
+                if (args.Length != 3 || !Console.IsOutputRedirected) return;
+                AppDomain.CurrentDomain.AssemblyResolve += OnAssemblyResolve;
+                try
+                {
+                    string fingerprint = mRemoteNG.Config.Connections.SqlRowVersionLayout.Fingerprint(args[1], args[2]);
+                    Console.WriteLine(fingerprint);
+                    Environment.ExitCode = 0;
+                }
+                catch (Exception ex)
+                {
+                    // SQL exceptions can include names and connection details.
+                    Console.Error.WriteLine("SQL source inspection failed (" + ex.GetType().Name + ").");
+                    Environment.ExitCode = 1;
+                }
+                return;
+            }
+
             // Must be called before any other WinForms / Application.* usage so that
             // per-monitor font scaling and hit-testing are initialised correctly from
             // the very first UI operation (dialogs shown in MainAsync, exception

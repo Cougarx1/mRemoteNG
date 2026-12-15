@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="{56876170-5453-420A-88C6-90A88ECE5368}" Name="$(var.ProductName)" Language="1033" Version="$(var.ProductVersion)" Manufacturer="$(var.Publisher)" UpgradeCode="{0FA41C93-8049-438A-9C30-4FB225B1AC94}">
+  <Product Id="{90537E85-612D-44CB-BE06-FB362BDC2A93}" Name="$(var.ProductName)" Language="1033" Version="$(var.ProductVersion)" Manufacturer="$(var.Publisher)" UpgradeCode="{0FA41C93-8049-438A-9C30-4FB225B1AC94}">
     <Package Id="*" InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64" Description="$(var.Description)" Comments="$(var.Description)" />
     <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of [ProductName] is installed." />
     <!-- FindRelatedProducts excludes this ProductCode, so normal repair is allowed. -->
@@ -11,7 +11,7 @@
     </Upgrade>
     <Condition Message="Another package of this version is installed. Use the original package to repair it.">Installed OR NOT SAMEVERSIONFOUND</Condition>
     <Condition Message="Close mRemoteNG (Praetorian Systems Edition) and run setup again.">NOT EditionRunning</Condition>
-    <Condition Message="A desktop shortcut with this name already exists. Rename it and run setup again.">Installed OR NOT DesktopNameInUse</Condition>
+    <Condition Message="A desktop shortcut with this name already exists. Check its ownership before proceeding.">Installed OR NOT DesktopNameInUse</Condition>
     <Condition Message="Windows Installer rollback must be enabled to upgrade mRemoteNG.">NOT WIX_UPGRADE_DETECTED OR NOT RollbackDisabled</Condition>
     <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
     <Icon Id="mRemoteNG.exe" SourceFile="$(var.HarvestPath)\Icons\mRemoteNG.ico"/>
