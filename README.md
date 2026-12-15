@@ -1,14 +1,14 @@
 <p align="center"><img src="branding/PraetorianSystems/PS_Logo.png" width="88" alt="Praetorian Systems"></p>
 
-# mRemoteNG 1.1.0 · Praetorian Systems Edition
+# mRemoteNG 1.1.1 · Praetorian Systems Edition
 
-[Download the Windows x64 installer](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.0/mRemoteNG-1.1.0-x64.msi) · [SHA-256](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.0/mRemoteNG-1.1.0-x64.msi.sha256) · [Source](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.0/mRemoteNG-1.1.0-source.zip) · [Notices](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.0/mRemoteNG-1.1.0-notices.txt) · [Release notes](https://github.com/Cougarx1/mRemoteNG/releases/tag/v1.1.0)
+[Download the Windows x64 installer](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.1/mRemoteNG-1.1.1-x64.msi) · [SHA-256](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.1/mRemoteNG-1.1.1-x64.msi.sha256) · [Source](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.1/mRemoteNG-1.1.1-source.zip) · [Notices](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.1/mRemoteNG-1.1.1-notices.txt) · [Release notes](https://github.com/Cougarx1/mRemoteNG/releases/tag/v1.1.1)
 
 Use [Install or update](#install-or-update) to check prerequisites and publisher trust. Keep the [distribution information](DISTRIBUTION.md) and accompanying notices with the installer.
 
 This product includes software developed by vbAccelerator ( http://vbaccelerator.com/).
 
-Use local XML or a compatible SQL Server 3.1 database with revision and alias-port metadata. Saving requires write permission and Read only must be off. Legacy 3.0 and reduced 3.1 or 3.2 layouts open for viewing only. Opening a source does not migrate it. MySQL is in development and outside 1.1.0 support.
+Use local XML or a compatible SQL Server 3.1 database with revision and alias-port metadata. Saving requires write permission and Read only must be off. Legacy 3.0 and reduced 3.1 or 3.2 layouts open for viewing only. Opening a source does not migrate it. MySQL is in development and outside 1.1.1 support.
 
 SQL saves preserve changes made to other records and report conflicting changes to the same record. If a conflict occurs, export a private recovery copy before reloading and reapplying your edits. Older writers may lack these checks. Validation covered two application processes using disposable SQL Server LocalDB. Separate desktop installations on a LAN, certificate negotiation over TCP and recovery during actual Windows sign-out remain unverified.
 
@@ -16,7 +16,7 @@ Newly saved SQL login passwords use Windows user protection. Shared destination,
 
 The default color, gateway inheritance, drive redirection and OpenBao settings load on startup. During a blocked save, export a recovery copy and stay open. Windows session end attempts a private session-recovery XML file in the settings directory when edits are pending. A forced termination can prevent that copy. Open recovery files separately and review them before merging changes.
 
-**Known issue for 1.1.0** — WebView2 can keep temporary browser files open during cleanup. Some files may remain. A fix is scheduled for a subsequent maintenance release.
+**Known issue for 1.1.1** — WebView2 can keep temporary browser files open during cleanup. Some files may remain. A fix is scheduled for a subsequent maintenance release.
 
 **Multi-Remote Next Generation Connection Manager** for Windows x64. Published by **Praetorian Systems**, this edition builds on the open-source mRemoteNG project. Its version numbers are independent of upstream releases.
 
@@ -25,9 +25,9 @@ The default color, gateway inheritance, drive redirection and OpenBao settings l
 ## Install or update
 
 1. Use a supported x64 Windows system. Install the [Microsoft .NET 10 Desktop Runtime for x64](https://dotnet.microsoft.com/download/dotnet/10.0) at 10.0.16 or a later 10.0 servicing level and the [Microsoft Visual C++ x64 Redistributable](https://aka.ms/vs/18/release/vc_redist.x64.exe). RDP requires the Windows Remote Desktop client control.
-2. Download the Windows x64 installer and checksum from the [1.1.0 release](https://github.com/Cougarx1/mRemoteNG/releases/tag/v1.1.0). Verify the Praetorian Systems publisher and timestamp before running the file. The private signing chain may be unrecognized outside managed environments. If validation fails, stop and consult your administrator. Compare the published SHA-256 with the output of `Get-FileHash .\mRemoteNG-1.1.0-x64.msi`. Use this repository for manual updates. The upstream updater is disabled.
-3. Back up connection files, settings and recovery material. Resolve pending saves before closing the app. Remove earlier same-version packages through Windows Installed apps first. Run the MSI with administrator approval and launch **Praetorian Systems → mRemoteNG** from Start.
-4. For unattended installation from an elevated prompt, run `msiexec /i mRemoteNG-1.1.0-x64.msi /qn /L*v install.log`. Use Windows Installed apps to repair or remove this edition. Keep a backup before reverting. Older clients may be unable to read saved database credentials.
+2. Download the Windows x64 installer and checksum from the [1.1.1 release](https://github.com/Cougarx1/mRemoteNG/releases/tag/v1.1.1). Verify the Praetorian Systems publisher and timestamp before running the file. The private signing chain may be unrecognized outside managed environments. If validation fails, stop and consult your administrator. Compare the published SHA-256 with the output of `Get-FileHash .\mRemoteNG-1.1.1-x64.msi`. Use this repository for manual updates. The upstream updater is disabled.
+3. Back up connection files, settings and recovery material. Resolve pending saves before closing the app. Close mRemoteNG and run the 1.1.1 MSI directly over 1.1.0. Keep the existing installation in place. Run the MSI with administrator approval and launch **Praetorian Systems → mRemoteNG** from Start or **mRemoteNG - Praetorian Systems** on the desktop.
+4. For unattended installation from an elevated prompt, run `msiexec /i mRemoteNG-1.1.1-x64.msi /qn /L*v install.log`. Use Windows Installed apps to repair or remove this edition. Keep a backup before reverting. Older clients may be unable to read saved database credentials.
 
 The default installation directory is `%ProgramFiles%\Praetorian Systems\mRemoteNG`. This edition keeps its own profile under `%APPDATA%\Praetorian Systems\mRemoteNG` and local data under `%LOCALAPPDATA%\Praetorian Systems\mRemoteNG`. A fresh profile starts with local XML storage and SQL disabled.
 

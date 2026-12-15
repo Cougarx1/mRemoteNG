@@ -3,6 +3,16 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] · Praetorian Systems Edition
+
+### Installer changes
+
+- Close the Praetorian application and back up your settings before you begin. Run the x64 MSI directly over 1.1.0. No manual removal is required. The upgrade uses the existing installation directory and leaves your connection files and profile in place.
+- Start the application from **Praetorian Systems → mRemoteNG** in Start or **mRemoteNG - Praetorian Systems** on the desktop. Setup manages both shortcuts. Rename any unrelated shortcut with the same name before installing.
+- Interactive setup displays a completion dialog after successful installation or upgrade. For unattended installation or upgrade, run `msiexec /i mRemoteNG-1.1.1-x64.msi /qn /norestart` from an elevated prompt. Check the exit code and restart if requested.
+- The application still requires the x64 .NET 10 Desktop Runtime at 10.0.16 or a later 10.0 servicing level. The runtime is separate. Verify the signature, publisher, timestamp and published checksum. If the private signing chain is unrecognized, stop and consult your administrator.
+- A newer installed version blocks downgrades. Use Installed apps for maintenance. If setup fails, save the installer log and verify the previous installation before retrying.
+
 ## [1.1.0] · Praetorian Systems Edition
 
 Use local XML or a compatible SQL Server 3.1 database with revision and alias-port metadata. Saving requires write permission and Read only must be off. Legacy 3.0 and reduced 3.1 or 3.2 layouts open for viewing only. Opening a source does not migrate it. MySQL is in development and outside 1.1.0 support.

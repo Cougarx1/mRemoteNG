@@ -2,6 +2,7 @@
 #define _UNICODE
 #include <windows.h>
 #include <msiquery.h>
+#include <tlhelp32.h>
 #include <shlobj.h>
 #include <string>
 #include <cwchar>
@@ -36,7 +37,46 @@ bool serviced(const std::wstring& root) {
     } while(!found && FindNextFileW(search,&entry));
     FindClose(search); return found;
 }
+// Refuse servicing the running edition before Windows Installer removes any files.
+// Other editions use the same executable name, so compare the installed path as well.
+static UINT checkEdition(MSIHANDLE session) {
+    wchar_t folder[MAX_PATH]{};
+    if (FAILED(SHGetFolderPathW(nullptr, CSIDL_PROGRAM_FILES, nullptr, SHGFP_TYPE_CURRENT, folder)))
+        return ERROR_INSTALL_FAILURE;
+    const std::wstring exe = std::wstring(folder) + L"\\Praetorian Systems\\mRemoteNG\\mRemoteNG.exe";
+    bool running = false;
+    if (isFile(exe)) {
+        HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if (snapshot == INVALID_HANDLE_VALUE) return ERROR_INSTALL_FAILURE;
+        PROCESSENTRY32W item{};
+        item.dwSize = sizeof(item);
+        for (BOOL next = Process32FirstW(snapshot, &item); next; next = Process32NextW(snapshot, &item)) {
+            if (_wcsicmp(item.szExeFile, L"mRemoteNG.exe") != 0) continue;
+            HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, item.th32ProcessID);
+            if (!process) {
+                // A process may exit between enumeration and OpenProcess.
+                running = GetLastError() != ERROR_INVALID_PARAMETER;
+            } else {
+                wchar_t image[32768]{};
+                DWORD size = ARRAYSIZE(image);
+                running = !QueryFullProcessImageNameW(process, 0, image, &size) ||
+                          _wcsicmp(image, exe.c_str()) == 0;
+                CloseHandle(process);
+            }
+            if (running) break;
+        }
+        CloseHandle(snapshot);
+    }
+    if (MsiSetPropertyW(session, L"EditionRunning", running ? L"1" : nullptr) != ERROR_SUCCESS)
+        return ERROR_INSTALL_FAILURE;
+    if (FAILED(SHGetFolderPathW(nullptr, CSIDL_COMMON_DESKTOPDIRECTORY, nullptr, SHGFP_TYPE_CURRENT, folder)))
+        return ERROR_INSTALL_FAILURE;
+    const auto link = std::wstring(folder) + L"\\mRemoteNG - Praetorian Systems.lnk";
+    return MsiSetPropertyW(session, L"DesktopNameInUse", isFile(link) ? L"1" : nullptr);
+}
+
 extern "C" __declspec(dllexport) UINT __stdcall DetectRuntime(MSIHANDLE session) {
+    if (checkEdition(session) != ERROR_SUCCESS) return ERROR_INSTALL_FAILURE;
     wchar_t root[32768]{}; DWORD bytes=sizeof root;
     bool ok=false;
     if(RegGetValueW(HKEY_LOCAL_MACHINE,L"SOFTWARE\\dotnet\\Setup\\InstalledVersions\\x64",L"InstallLocation",

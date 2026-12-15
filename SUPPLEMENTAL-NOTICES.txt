@@ -1,4 +1,4 @@
-mRemoteNG 1.1.0 | Praetorian Systems Edition
+mRemoteNG 1.1.1 | Praetorian Systems Edition
 Windows x64
 
 Keep this file with the installer. The installed application also includes COPYING.txt, CREDITS.txt and THIRD-PARTY-NOTICES.txt.
@@ -6,8 +6,8 @@ Keep this file with the installer. The installed application also includes COPYI
 This product includes software developed by vbAccelerator ( http://vbaccelerator.com/).
 
 Application source and build instructions
-https://github.com/Cougarx1/mRemoteNG/tree/v1.1.0
-https://github.com/Cougarx1/mRemoteNG/blob/v1.1.0/mRemoteNGInstaller/Praetorian/README.md
+https://github.com/Cougarx1/mRemoteNG/tree/v1.1.1
+https://github.com/Cougarx1/mRemoteNG/blob/v1.1.1/mRemoteNGInstaller/Praetorian/README.md
 
 See DISTRIBUTION.md in the source archive for component versions, licensing information and upstream sources.
 
@@ -1549,7 +1549,7 @@ MIT License
 
 THIRD-PARTY-NOTICES.txt
 
-mRemoteNG 1.1.0 / Praetorian Systems Edition
+mRemoteNG 1.1.1 / Praetorian Systems Edition
 See COPYING.txt and CREDITS.txt for application terms and additional attributions.
 The following resolved packages include dependencies used in building this edition. Refer to each license for its conditions.
 

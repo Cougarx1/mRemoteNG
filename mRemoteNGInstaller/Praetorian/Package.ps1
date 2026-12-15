@@ -45,6 +45,12 @@ try {
  $appId.SetAttribute('Value','PraetorianSystems.mRemoteNG')
  [void]$s.AppendChild($appId)
  [void]$launcher[0].AppendChild($s)
+ # Two advertised shortcuts, both owned by the launcher component. No wildcard cleanup.
+ $desktop=$s.CloneNode($true)
+ $desktop.SetAttribute('Id','LaunchDesktop')
+ $desktop.SetAttribute('Directory','DesktopFolder')
+ $desktop.SetAttribute('Name','$(var.ProductName) - $(var.Publisher)')
+ [void]$launcher[0].AppendChild($desktop)
  $removeMenu=$doc.CreateElement('RemoveFolder',$ns)
  $removeMenu.SetAttribute('Id','RemoveEditionMenu')
  $removeMenu.SetAttribute('Directory','EditionMenu')
@@ -57,7 +63,7 @@ try {
  & "$tools/candle.exe" -nologo -arch x64 "-dHarvestPath=$payload" "-dProductName=$($id.productName)" "-dProductVersion=$($id.productVersion)" "-dPublisher=$($id.publisher)" "-dDescription=$description" Product.wxs Harvest.wxs
  if($LASTEXITCODE){throw 'candle failed'}
  # Defer ICE validation to Smoke after setting the native neutral language.
- & "$tools/light.exe" -nologo -sval -out "mRemoteNG-$($id.productVersion)-x64.msi" Product.wixobj Harvest.wixobj *> link.log
+ & "$tools/light.exe" -nologo -sval -ext "$tools/WixUIExtension.dll" -cultures:en-us -out "mRemoteNG-$($id.productVersion)-x64.msi" Product.wixobj Harvest.wixobj *> link.log
  if($LASTEXITCODE){Get-Content link.log -Tail 8;throw 'light failed'}
 $msi=(Resolve-Path "mRemoteNG-$($id.productVersion)-x64.msi").Path
  $installer=New-Object -ComObject WindowsInstaller.Installer

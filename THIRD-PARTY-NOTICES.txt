@@ -1,4 +1,4 @@
-mRemoteNG 1.1.0 / Praetorian Systems Edition
+mRemoteNG 1.1.1 / Praetorian Systems Edition
 See COPYING.txt and CREDITS.txt for application terms and additional attributions.
 The following resolved packages include dependencies used in building this edition. Refer to each license for its conditions.
 

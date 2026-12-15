@@ -1,4 +1,4 @@
-# Source and acknowledgments for mRemoteNG 1.1.0
+# Source and acknowledgments for mRemoteNG 1.1.1
 
 Praetorian Systems Edition builds on [mRemoteNG](https://github.com/mRemoteNG/mRemoteNG). The [changelog](CHANGELOG.md) and [release notes](RELEASE-NOTES.md) describe the edition's changes. See the [build and installer instructions](mRemoteNGInstaller/Praetorian/README.md), [application license](COPYING.txt), [credits](CREDITS.md), [component terms](THIRD-PARTY-NOTICES.txt) and [additional notices](SUPPLEMENTAL-NOTICES.txt).
 
