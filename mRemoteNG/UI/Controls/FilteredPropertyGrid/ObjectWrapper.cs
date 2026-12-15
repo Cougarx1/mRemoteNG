@@ -22,6 +22,7 @@ namespace mRemoteNG.UI.Controls.FilteredPropertyGrid
         /// Get or set a reference to the selected objet that will linked to the parent PropertyGrid.
         /// </summary>
         public object SelectedObject { get; set; }
+        internal bool ViewOnly { get; set; }
 
         /// <summary>
         /// Get or set a reference to the collection of properties to show in the parent PropertyGrid
@@ -37,7 +38,14 @@ namespace mRemoteNG.UI.Controls.FilteredPropertyGrid
 
         public PropertyDescriptorCollection GetProperties()
         {
-            return new PropertyDescriptorCollection(PropertyDescriptors.ToArray(), true);
+            var properties = PropertyDescriptors.ToArray();
+            if (ViewOnly)
+            {
+                for (int i = 0; i < properties.Length; i++)
+                    properties[i] = TypeDescriptor.CreateProperty(properties[i].ComponentType,
+                        properties[i], ReadOnlyAttribute.Yes);
+            }
+            return new PropertyDescriptorCollection(properties, true);
         }
 
         /// <summary>

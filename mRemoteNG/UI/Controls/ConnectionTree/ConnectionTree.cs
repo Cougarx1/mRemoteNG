@@ -176,8 +176,26 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
             MouseDoubleClick += OnMouse_DoubleClick;
             MouseClick += OnMouse_SingleClick;
             CellToolTipShowing += TvConnections_CellToolTipShowing;
-            ModelCanDrop += _dragAndDropHandler.HandleEvent_ModelCanDrop;
-            ModelDropped += _dragAndDropHandler.HandleEvent_ModelDropped;
+            ModelCanDrop += (sender, e) =>
+            {
+                if (Runtime.ConnectionsService.ConnectionEditsBlocked)
+                {
+                    e.Effect = DragDropEffects.None;
+                    e.Handled = true;
+                    return;
+                }
+                _dragAndDropHandler.HandleEvent_ModelCanDrop(sender, e);
+            };
+            ModelDropped += (sender, e) =>
+            {
+                if (Runtime.ConnectionsService.ConnectionEditsBlocked)
+                {
+                    e.Effect = DragDropEffects.None;
+                    e.Handled = true;
+                    return;
+                }
+                _dragAndDropHandler.HandleEvent_ModelDropped(sender, e);
+            };
             BeforeLabelEdit += OnBeforeLabelEdit;
             AfterLabelEdit += OnAfterLabelEdit;
             FormatCell += ConnectionTree_FormatCell;
@@ -323,6 +341,7 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
 
         private void AddNode(ConnectionInfo newNode)
         {
+            if (Runtime.ConnectionsService.ConnectionEditsBlocked) return;
             if (SelectedNode?.GetTreeNodeType() == TreeNodeType.PuttyRoot ||
                 SelectedNode?.GetTreeNodeType() == TreeNodeType.PuttySession)
                 return;
@@ -346,6 +365,7 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
 
         public void DuplicateSelectedNode()
         {
+            if (Runtime.ConnectionsService.ConnectionEditsBlocked) return;
             if (SelectedNode == null)
                 return;
 
@@ -360,6 +380,7 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
 
         public void RenameSelectedNode()
         {
+            if (Runtime.ConnectionsService.ConnectionEditsBlocked) return;
             if (SelectedItem == null) return;
             _slowClickRenameHandler?.Cancel();
             _allowEdit = true;
@@ -368,6 +389,7 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
 
         public void DeleteSelectedNode()
         {
+            if (Runtime.ConnectionsService.ConnectionEditsBlocked) return;
             if (SelectedNode is RootNodeInfo || SelectedNode is PuttySessionInfo) return;
             if (!NodeDeletionConfirmer.Confirm(SelectedNode)) return;
             ConnectionTreeModel.DeleteNode(SelectedNode);
@@ -393,6 +415,7 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
 
         public void SortRecursive(ConnectionInfo sortTarget, ListSortDirection sortDirection)
         {
+            if (Runtime.ConnectionsService.ConnectionEditsBlocked) return;
             sortTarget ??= GetRootConnectionNode();
 
             Runtime.ConnectionsService.BeginBatchingSaves();
@@ -519,7 +542,8 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
             if (_nodeInEditMode || sender is not ConnectionTree)
                 return;
 
-            if (!_allowEdit || SelectedNode is PuttySessionInfo || SelectedNode is RootPuttySessionsNodeInfo)
+            if (Runtime.ConnectionsService.ConnectionEditsBlocked ||
+                SelectedNode is RootNodeInfo { VersionedStore: not null } || !_allowEdit || SelectedNode is PuttySessionInfo || SelectedNode is RootPuttySessionsNodeInfo)
             {
                 e.CancelEdit = true;
                 return;
@@ -558,7 +582,8 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
             try
             {
                 _contextMenu.EnableShortcutKeys();
-                ConnectionTreeModel.RenameNode(SelectedNode, e.Label);
+                if (Runtime.ConnectionsService.ConnectionEditsBlocked) e.CancelEdit = true;
+                else ConnectionTreeModel.RenameNode(SelectedNode, e.Label);
                 _nodeInEditMode = false;
                 _allowEdit = false;
                 _slowClickRenameHandler?.Cancel();

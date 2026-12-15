@@ -74,6 +74,9 @@ namespace mRemoteNG.Config.Connections
                     check.Export != metaData.Export || check.OverrideAliasPort != metaData.OverrideAliasPort)
                     throw new System.Data.DBConcurrencyException("SQL changed while loading. Refresh again.");
             }
+            if (metaData.LegacyLayoutRoot && metaData.ConfVersion == new Version(3, 6) &&
+                dataTable.Columns["RowVersion"]?.DataType != typeof(byte[]))
+                throw new System.Data.DataException("Unrecognized SQL 3.6 connection layout.");
             DataTableDeserializer deserializer = new(cryptoProvider, decryptionKey.First());
             ConnectionTreeModel connectionTree = deserializer.Deserialize(dataTable);
             RootNodeInfo root = (RootNodeInfo)connectionTree.RootNodes.First(i => i is RootNodeInfo);
@@ -84,6 +87,23 @@ namespace mRemoteNG.Config.Connections
                 root.SqlRows = new SqlRowBaseline(dataTable,
                     SqlRowBaseline.Project(root, dataTable, new SaveFilter()), root.PasswordString,
                     SqlRowBaseline.Source(connector.DbConnection()));
+            }
+            if (metaData.LegacyLayoutRoot && metaData.ConfVersion != new Version(3, 1) &&
+                !Properties.OptionsDBsPage.Default.SQLReadOnly && SqlRowVersionLayout.Configured &&
+                connector.DbConnection() is Microsoft.Data.SqlClient.SqlConnection db)
+            {
+                try
+                {
+                    SqlRowBaseline.SetKey(dataTable);
+                    root.VersionedStore = SqlRowVersionStore.Capture(root, db, dataTable);
+                    root.SqlLegacyLayoutViewOnly = false;
+                }
+                catch (Exception ex) when (ex is System.Data.DataException or System.Data.Common.DbException
+                    or System.IO.IOException or UnauthorizedAccessException or ArgumentException or
+                    InvalidOperationException or EncryptionException)
+                {
+                    root.SqlViewReason = "source, schema, permissions or data failed validation";
+                }
             }
             ApplyLocalConnectionProperties(root);
             return connectionTree;

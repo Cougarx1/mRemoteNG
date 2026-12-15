@@ -25,6 +25,9 @@ namespace mRemoteNG.UI.Controls.ConnectionInfoPropertyGrid {
         private readonly Dictionary<Type, IEnumerable<PropertyInfo>> _propertyCache = [];
         private ConnectionInfo _selectedConnectionInfo;
         private PropertyMode _propertyMode;
+        protected override bool ViewOnly => !IsShowingDefaultProperties &&
+            (Runtime.ConnectionsService.ConnectionEditsBlocked ||
+             SelectedConnectionInfo is RootNodeInfo { VersionedStore: not null });
 
         /// <summary>
         /// The <see cref="ConnectionInfo"/> currently being shown by this

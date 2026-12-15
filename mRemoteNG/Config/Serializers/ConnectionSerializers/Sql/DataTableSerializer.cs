@@ -25,6 +25,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Sql
         private const string TABLE_NAME = "tblCons";
         private readonly SaveFilter _saveFilter = saveFilter.ThrowIfNull(nameof(saveFilter));
         private int _currentNodeIndex;
+        internal bool SerializeLocalValues { get; init; }
 
         public Version Version { get; } = new Version(3, 1);
 
@@ -534,6 +535,8 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Sql
 
         private void SerializeConnectionInfo(ConnectionInfo connectionInfo)
         {
+            string parentId = connectionInfo.Parent?.ConstantID ?? "";
+            if (SerializeLocalValues) connectionInfo = connectionInfo.LocalValuesForSerialization();
             _currentNodeIndex++;
             bool isNewRow = false;
             DataRow? dataRow = _dataTable.Rows.Find(connectionInfo.ConstantID);
@@ -581,7 +584,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Sql
             dataRow["OpeningCommand"] = connectionInfo.OpeningCommand;
             // dataRow["OpeningCommand"] = connectionInfo.OpeningCommand; dublicate?
             dataRow["Panel"] = connectionInfo.Panel;
-            dataRow["ParentID"] = connectionInfo.Parent?.ConstantID ?? "";
+            dataRow["ParentID"] = parentId;
             //dataRow["Password"] = _saveFilter.SavePassword ? _cryptographyProvider.Encrypt(connectionInfo.Password?.ConvertToUnsecureString(), _encryptionKey) : "";
             dataRow["Password"] = _saveFilter.SavePassword ? _cryptographyProvider.Encrypt(connectionInfo.Password, _encryptionKey) : "";
             dataRow["Port"] = connectionInfo.Port;

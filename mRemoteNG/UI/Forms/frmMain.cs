@@ -653,7 +653,8 @@ namespace mRemoteNG.UI.Forms
                 !service.HasPersistedConnectedState && CountOpenConnections() == 0)
                 return;
             Runtime.MessageCollector.AddMessage(MessageClass.DebugMsg, "Doing AutoSave");
-            Runtime.ConnectionsService.SaveConnectionsAsync();
+            service.SaveConnectionsAsync(service.ConnectionEditsBlocked && !service.HasUnsavedDurableChanges
+                ? nameof(ConnectionInfo.OpenConnections) : string.Empty);
         }
 
         #endregion
@@ -842,7 +843,11 @@ namespace mRemoteNG.UI.Forms
                 if (Runtime.ConnectionsService.UsingDatabase)
                 {
                     titleBuilder.Append(separator);
-                    titleBuilder.Append(Language.SQLServer.TrimEnd(':'));
+                    string restriction = Runtime.ConnectionsService.ConnectionEditRestriction;
+                    titleBuilder.Append(restriction.Length == 0 ? Language.SQLServer.TrimEnd(':') : restriction);
+                    if (restriction.Length == 0 && Runtime.ConnectionsService.ConnectionTreeModel?.RootNodes
+                        .Exists(r => r is mRemoteNG.Tree.Root.RootNodeInfo { VersionedStore: not null }) == true)
+                        titleBuilder.Append(" (rowversion, connection edits only)");
                 }
                 else
                 {

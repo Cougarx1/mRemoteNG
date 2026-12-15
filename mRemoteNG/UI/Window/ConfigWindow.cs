@@ -388,7 +388,7 @@ namespace mRemoteNG.UI.Window
 
         private void UpdateIconButton()
         {
-            _btnIcon.Enabled =
+            _btnIcon.Enabled = !Runtime.ConnectionsService.ConnectionEditsBlocked &&
                 _pGrid.SelectedConnectionInfo != null &&
                 !_pGrid.IsShowingDefaultProperties &&
                 !_pGrid.RootNodeSelected;
@@ -553,6 +553,7 @@ namespace mRemoteNG.UI.Window
 
         private void IconMenu_Click(object? sender, EventArgs e)
         {
+            if (Runtime.ConnectionsService.ConnectionEditsBlocked) return;
             try
             {
                 ConnectionInfo connectionInfo = (ConnectionInfo)_pGrid.SelectedObject;
@@ -674,7 +675,8 @@ namespace mRemoteNG.UI.Window
             {
                 _propertyGridContextMenuShowHelpText.Checked = Settings.Default.ShowConfigHelpText;
                 GridItem? gridItem = _pGrid.SelectedGridItem;
-                _propertyGridContextMenuReset.Enabled = Convert.ToBoolean(_pGrid.SelectedObject != null &&
+                _propertyGridContextMenuReset.Enabled = (_pGrid.IsShowingDefaultProperties ||
+                    !Runtime.ConnectionsService.ConnectionEditsBlocked) && Convert.ToBoolean(_pGrid.SelectedObject != null &&
                                                                           gridItem?.PropertyDescriptor != null &&
                                                                           gridItem.PropertyDescriptor.CanResetValue(_pGrid.SelectedObject));
             }
@@ -686,6 +688,7 @@ namespace mRemoteNG.UI.Window
 
         private void PropertyGridContextMenuReset_Click(object? sender, EventArgs e)
         {
+            if (!_pGrid.IsShowingDefaultProperties && Runtime.ConnectionsService.ConnectionEditsBlocked) return;
             try
             {
                 GridItem? gridItem = _pGrid.SelectedGridItem;

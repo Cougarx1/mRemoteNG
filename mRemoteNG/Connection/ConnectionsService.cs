@@ -55,16 +55,28 @@ namespace mRemoteNG.Connection
 
         private volatile bool _databaseWritesPaused;
 
+        // Use the loaded tree's provenance, even if the settings dialog has since changed.
+        internal static string EditRestriction(bool database, RootNodeInfo? root, bool readOnly)
+        {
+            if (!database) return string.Empty;
+            if (root?.SqlLegacyLayoutViewOnly == true)
+                return $"SQL {root.SqlRootStoredVersionBaseline} view-only ({root.SqlViewReason ?? "no qualified writer for this layout"})";
+            if (root?.SqlRootStoredVersionBaseline == new Version(3, 0))
+                return "SQL 3.0 view-only (migration required)";
+            return readOnly ? "SQL view-only (Read only selected)" : string.Empty;
+        }
+
+        internal string ConnectionEditRestriction => !UsingDatabase ? string.Empty :
+            EditRestriction(true, ConnectionTreeModel?.RootNodes.OfType<RootNodeInfo>().FirstOrDefault(),
+                Properties.OptionsDBsPage.Default.SQLReadOnly);
+
+        internal bool ConnectionEditsBlocked => ConnectionEditRestriction.Length != 0;
+
         internal string SaveRefusalHint()
         {
             if (!UsingDatabase) return string.Empty;
-            var root = ConnectionTreeModel?.RootNodes.OfType<RootNodeInfo>().FirstOrDefault();
-            if (root?.SqlLegacyLayoutViewOnly == true)
-                return "This SQL layout is view-only in this edition. ";
-            if (root?.SqlRootStoredVersionBaseline == new Version(3, 0))
-                return "SQL schema 3.0 is view-only in this edition. ";
-            if (Properties.OptionsDBsPage.Default.SQLReadOnly)
-                return "Read-only is selected in SQL settings. ";
+            string reason = ConnectionEditRestriction;
+            if (reason.Length != 0) return reason + ". ";
             if (_databaseWritesPaused)
                 return "SQL writes are paused. Check the database settings and authentication. ";
             return "Check Notifications for a conflict or source error. ";
@@ -341,8 +353,8 @@ namespace mRemoteNG.Connection
         /// Saves the current source before disconnecting sessions while recording
         /// Connected=false. A clean SQL source with no persisted live session
         /// requires only its local-properties write, even when a periodic policy
-        /// is due. Durable changes or a previously persisted live session still
-        /// require the database write and its gates.
+        /// is due. On a view-only source, session state is local. Never treat
+        /// a local write as a successful save of pending durable edits.
         /// </summary>
         public ConnectionSaveResult SaveConnectionsForExit(bool forceFull)
         {
@@ -410,7 +422,7 @@ namespace mRemoteNG.Connection
         {
 
             string propertyName = CanUseLocalSqlExitSave(UsingDatabase,
-                HasUnsavedDurableChanges, HasPersistedConnectedState)
+                HasUnsavedDurableChanges, HasPersistedConnectedState, ConnectionEditsBlocked)
                 ? nameof(Container.ContainerInfo.IsExpanded)
                 : string.Empty;
             return SaveConnectionsWithResult(ConnectionTreeModel, UsingDatabase,
@@ -429,10 +441,10 @@ namespace mRemoteNG.Connection
         }
 
         internal static bool CanUseLocalSqlExitSave(bool usingDatabase,
-            bool hasUnsavedDurableChanges, bool hasPersistedConnectedState)
+            bool hasUnsavedDurableChanges, bool hasPersistedConnectedState, bool viewOnly = false)
         {
             return usingDatabase && !hasUnsavedDurableChanges &&
-                   !hasPersistedConnectedState;
+                   (viewOnly || !hasPersistedConnectedState);
         }
 
         /// <summary>

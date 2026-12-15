@@ -17,6 +17,7 @@ namespace mRemoteNG.App
     {
         public static void ImportFromFile(ContainerInfo importDestinationContainer)
         {
+            if (Runtime.ConnectionsService.ConnectionEditsBlocked) return;
             try
             {
                 using (OpenFileDialog openFileDialog = new())
@@ -56,6 +57,7 @@ namespace mRemoteNG.App
 
         public static void ImportFromRemoteDesktopManagerCsv(ContainerInfo importDestinationContainer)
         {
+            if (Runtime.ConnectionsService.ConnectionEditsBlocked) return;
             try
             {
                 using (Runtime.ConnectionsService.BatchedSavingContext())
@@ -91,6 +93,7 @@ namespace mRemoteNG.App
 	        ConnectionsService connectionsService,
 	        Action<string>? exceptionAction = null)
         {
+            if (connectionsService.ConnectionEditsBlocked) throw new InvalidOperationException(connectionsService.ConnectionEditRestriction);
 	        using (connectionsService.BatchedSavingContext())
 	        {
 		        foreach (string fileName in filePaths)
@@ -113,6 +116,7 @@ namespace mRemoteNG.App
                                                      ContainerInfo importDestinationContainer,
                                                      bool importSubOu)
         {
+            if (Runtime.ConnectionsService.ConnectionEditsBlocked) return;
             try
             {
 	            using (Runtime.ConnectionsService.BatchedSavingContext())
@@ -130,6 +134,7 @@ namespace mRemoteNG.App
                                               ProtocolType protocol,
                                               ContainerInfo importDestinationContainer)
         {
+            if (Runtime.ConnectionsService.ConnectionEditsBlocked) return null;
             try
             {
 	            using (Runtime.ConnectionsService.BatchedSavingContext())
@@ -149,6 +154,7 @@ namespace mRemoteNG.App
 
         internal static void ImportFromPutty(ContainerInfo selectedNodeAsContainer)
         {
+            if (Runtime.ConnectionsService.ConnectionEditsBlocked) return;
             try
             {
                 using (Runtime.ConnectionsService.BatchedSavingContext())

@@ -553,6 +553,16 @@ namespace mRemoteNG.UI.Controls
                     ShowHideMenuItemsForConnectionNode(_connectionTree.SelectedNode);
                 }
 
+                if (Runtime.ConnectionsService.ConnectionEditsBlocked)
+                {
+                    _cMenTreeAddConnection.Enabled = _cMenTreeAddFolder.Enabled = false;
+                    _cMenTreeImport.Enabled = _cMenTreeToolsSort.Enabled = false;
+                    _cMenTreeDuplicate.Enabled = _cMenTreeRename.Enabled = _cMenTreeDelete.Enabled = false;
+                    _cMenTreeMoveUp.Enabled = _cMenTreeMoveDown.Enabled = false;
+                    _cMenTreeApplyInheritanceToChildren.Enabled = _cMenTreeApplyDefaultInheritance.Enabled = false;
+                }
+                if (_connectionTree.SelectedNode is RootNodeInfo { VersionedStore: not null })
+                    _cMenTreeRename.Enabled = false;
                 _cMenInheritanceSubMenu.Enabled = _cMenInheritanceSubMenu.DropDownItems
                     .OfType<ToolStripMenuItem>().Any(i => i.Enabled);
             }
@@ -1050,11 +1060,13 @@ namespace mRemoteNG.UI.Controls
 
         private void OnMoveUpClicked(object? sender, EventArgs e)
         {
+            if (Runtime.ConnectionsService.ConnectionEditsBlocked) return;
             _connectionTree.SelectedNode.Parent.PromoteChild(_connectionTree.SelectedNode);
         }
 
         private void OnMoveDownClicked(object? sender, EventArgs e)
         {
+            if (Runtime.ConnectionsService.ConnectionEditsBlocked) return;
             _connectionTree.SelectedNode.Parent.DemoteChild(_connectionTree.SelectedNode);
         }
 
@@ -1083,6 +1095,7 @@ namespace mRemoteNG.UI.Controls
 
         private void OnApplyInheritanceToChildrenClicked(object? sender, EventArgs e)
         {
+            if (Runtime.ConnectionsService.ConnectionEditsBlocked) return;
             if (!(_connectionTree.SelectedNode is ContainerInfo container))
                 return;
 
@@ -1091,6 +1104,7 @@ namespace mRemoteNG.UI.Controls
 
         private void OnApplyDefaultInheritanceClicked(object? sender, EventArgs e)
         {
+            if (Runtime.ConnectionsService.ConnectionEditsBlocked) return;
             if (_connectionTree.SelectedNode == null)
                 return;
 

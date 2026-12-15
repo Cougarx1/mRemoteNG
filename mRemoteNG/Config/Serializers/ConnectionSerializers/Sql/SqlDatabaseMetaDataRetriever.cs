@@ -80,9 +80,11 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Sql
                 // Read the legacy fields by name. Unrelated columns do not turn a
                 // view-only legacy table into a writable Path B table.
                 bool legacyLayoutRoot = databaseConnector is MSSqlDatabaseConnector &&
-                    (version == new Version(3, 1) || version == new Version(3, 2)) &&
+                    (version == new Version(3, 1) || version == new Version(3, 2) || version == new Version(3, 6)) &&
                     names.IsSupersetOf(new[] { "Name", "Protected", "Export", "ConfVersion" }) &&
                     !names.Overlaps(aliasFields);
+                if (legacyLayoutRoot && version == new Version(3, 6) && rootColumns.Length != 4)
+                    throw new DataException("Unrecognized SQL 3.6 root layout.");
                 if (legacyLayoutRoot && allowInitialization)
                     throw new DataException("The legacy SQL layout supports viewing only in this edition.");
                 bool is31 = !legacyLayoutRoot && version.CompareTo(new Version(3, 1)) >= 0;

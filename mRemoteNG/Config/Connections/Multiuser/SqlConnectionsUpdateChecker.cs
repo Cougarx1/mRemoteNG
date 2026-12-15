@@ -76,6 +76,12 @@ namespace mRemoteNG.Config.Connections.Multiuser
         private bool DatabaseIsMoreUpToDateThanUs()
         {
             var root = Runtime.ConnectionsService.ConnectionTreeModel?.RootNodes.OfType<RootNodeInfo>().FirstOrDefault();
+            if (root?.VersionedStore is { } store &&
+                _dbConnector.DbConnection() is Microsoft.Data.SqlClient.SqlConnection db)
+            {
+                try { return store.Changed(root, db); }
+                finally { _dbConnector.Disconnect(); }
+            }
             if (_dbConnector is MSSqlDatabaseConnector && root?.SqlRows != null)
             {
                 // Timestamps in tblUpdate cannot distinguish writes within one second.

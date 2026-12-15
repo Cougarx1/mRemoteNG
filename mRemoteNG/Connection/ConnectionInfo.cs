@@ -75,6 +75,15 @@ namespace mRemoteNG.Connection
         // Persist the local choice even when Port is currently inherited.
         internal bool LocalOverrideAliasPort => _overrideAliasPort;
 
+        // Read-only projection. Detach the copy so inherited getters return their
+        // own stored values without mutating the tree or raising change events.
+        internal ConnectionInfo LocalValuesForSerialization()
+        {
+            var copy = (ConnectionInfo)MemberwiseClone();
+            copy.Parent = null!;
+            return copy;
+        }
+
         #endregion
 
         #region Constructors

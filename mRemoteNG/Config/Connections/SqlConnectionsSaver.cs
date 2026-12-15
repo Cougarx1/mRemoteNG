@@ -82,6 +82,19 @@ namespace mRemoteNG.Config.Connections
                 return SqlConnectionsSaveOutcome.Rejected;
             }
 
+            if (rootTreeNode.VersionedStore is { } store)
+            {
+                using var connector = DatabaseConnectorFactory.DatabaseConnectorFromSettings();
+                if (connector.DbConnection() is not Microsoft.Data.SqlClient.SqlConnection db)
+                    throw new DBConcurrencyException("SQL provider changed. Reload before saving.");
+                connector.Connect();
+                store.Save(rootTreeNode, db, _saveFilter, Commit);
+                return FinishSave(rootTreeNode);
+            }
+
+            if (rootTreeNode.SqlRootStoredVersionBaseline is { } version && version > new Version(3, 1))
+                return SqlConnectionsSaveOutcome.Rejected;
+
             using (IDatabaseConnector dbConnector = DatabaseConnectorFactory.DatabaseConnectorFromSettings())
             {
                 dbConnector.Connect();
@@ -239,6 +252,11 @@ namespace mRemoteNG.Config.Connections
 
             }
 
+            return FinishSave(rootTreeNode);
+        }
+
+        private SqlConnectionsSaveOutcome FinishSave(RootNodeInfo rootTreeNode)
+        {
             try { UpdateLocalConnectionProperties(rootTreeNode); }
             catch (Exception error)
             {

@@ -66,6 +66,8 @@ namespace mRemoteNG.Tree.Root
         // Keep the stored SQL root values observed at load/save. A later save
         // uses them as an optimistic concurrency condition, including paired
         // NULLs for a migrated 3.0 root.
+        internal Config.Connections.SqlRowVersionStore? VersionedStore { get; set; }
+        internal string? SqlViewReason { get; set; }
         internal Config.Connections.SqlRowBaseline? SqlRows { get; set; }
         internal Config.Connections.SqlConnectionsSaver.WriteReceipt? PendingWrite { get; set; }
         [Browsable(false)] internal bool SqlRootBaselineKnown { get; private set; }

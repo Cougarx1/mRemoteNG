@@ -186,6 +186,8 @@ namespace mRemoteNG.UI.Window
                     connectionsLoadedEventArgs.NewConnectionTreeModel))
                 return;
 
+            bool editable = !Runtime.ConnectionsService.ConnectionEditsBlocked;
+            mMenAddConnection.Enabled = mMenAddFolder.Enabled = mMenSort.Enabled = editable;
             ConnectionTree.ConnectionTreeModel = connectionsLoadedEventArgs.NewConnectionTreeModel;
             ConnectionTree.SelectedObject = connectionsLoadedEventArgs.NewConnectionTreeModel.RootNodes.FirstOrDefault();
         }

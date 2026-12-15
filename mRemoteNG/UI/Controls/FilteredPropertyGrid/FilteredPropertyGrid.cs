@@ -36,6 +36,7 @@ namespace mRemoteNG.UI.Controls.FilteredPropertyGrid
         /// Contain a reference to the wrapper that contains the object to be displayed into the PropertyGrid.
         /// </summary>
         private ObjectWrapper _mWrapper;
+        protected virtual bool ViewOnly => false;
 
         /// <summary>
         /// Public constructor.
@@ -133,6 +134,7 @@ namespace mRemoteNG.UI.Controls.FilteredPropertyGrid
 
                 // Set the list of properties to the wrapper.
                 _mWrapper.PropertyDescriptors = _propertyDescriptors;
+                _mWrapper.ViewOnly = ViewOnly;
                 // Link the wrapper to the parent PropertyGrid.
                 base.SelectedObject = _mWrapper;
             }
