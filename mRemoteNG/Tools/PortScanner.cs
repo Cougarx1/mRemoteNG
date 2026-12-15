@@ -89,6 +89,29 @@ namespace mRemoteNG.Tools
             //_scanThread.Abort();
         }
 
+        internal static void ResolveHostName(ScanHost host, Func<string, IPHostEntry> resolver,
+            Action<Exception> onFailure)
+        {
+            host.HostName = host.HostIp;
+            host.RecordForwardVerifiedReverseName(Array.Empty<IPAddress>());
+
+            try
+            {
+                IPHostEntry entry = resolver(host.HostIp);
+                if (string.IsNullOrEmpty(entry.HostName))
+                    return;
+
+                host.HostName = entry.HostName;
+                host.RecordForwardVerifiedReverseName(entry.AddressList);
+            }
+            catch (Exception ex)
+            {
+                host.HostName = host.HostIp;
+                host.RecordForwardVerifiedReverseName(Array.Empty<IPAddress>());
+                onFailure(ex);
+            }
+        }
+
         public static bool IsPortOpen(string hostname, string port)
         {
             try
@@ -149,7 +172,7 @@ namespace mRemoteNG.Tools
             Ping p = (Ping)sender;
 
             // UserState is the IP Address
-            string ip = e.UserState.ToString();
+            string? ip = e.UserState.ToString();
             ScanHost scanHost = new(ip);
             _hostCount++;
 
@@ -179,21 +202,10 @@ namespace mRemoteNG.Tools
             else if (e.Reply.Status == IPStatus.Success)
             {
                 /* ping was successful, try to resolve the hostname */
-                try
-                {
-                    scanHost.HostName = Dns.GetHostEntry(scanHost.HostIp).HostName;
-                }
-                catch (Exception dnsex)
-                {
+                ResolveHostName(scanHost, Dns.GetHostEntry, dnsex =>
                     Runtime.MessageCollector.AddMessage(MessageClass.InformationMsg,
-                                                        $"Tools.PortScan: Could not resolve {scanHost.HostIp} {Environment.NewLine} {dnsex.Message}",
-                                                        true);
-                }
-
-                if (string.IsNullOrEmpty(scanHost.HostName))
-                {
-                    scanHost.HostName = scanHost.HostIp;
-                }
+                        $"Tools.PortScan: Could not resolve {scanHost.HostIp} {Environment.NewLine} {dnsex.Message}",
+                        true));
 
                 foreach (int port in _ports)
                 {

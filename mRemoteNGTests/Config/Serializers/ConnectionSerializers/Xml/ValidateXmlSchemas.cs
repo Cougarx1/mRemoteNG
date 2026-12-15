@@ -1,5 +1,6 @@
 ﻿using mRemoteNG.Connection;
 using mRemoteNG.Security;
+using System;
 using mRemoteNG.Security.SymmetricEncryption;
 using mRemoteNG.Tree;
 using mRemoteNG.Tree.Root;
@@ -10,6 +11,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Xml;
 using System.Xml.Schema;
+using System.Xml.Linq;
 using mRemoteNG.Config.Serializers.ConnectionSerializers.Xml;
 
 namespace mRemoteNGTests.Config.Serializers.ConnectionSerializers.Xml;
@@ -44,12 +46,18 @@ public class ValidateXmlSchemas
         };
     }
 
-    [Test]
-    public void ValidateSchema()
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, true)]
+    public void ValidateSchema(bool inheritAll, bool overrideAliasPort)
     {
+        _connectionTreeModel.GetRecursiveChildList().First().OverrideAliasPort = overrideAliasPort;
+        if (inheritAll)
+            _connectionTreeModel.GetRecursiveChildList().First().Inheritance.TurnOnInheritanceCompletely();
         var sb = new StringBuilder();
         var xml = _serializer.Serialize(_connectionTreeModel);
-        var schemaFileName = $"mremoteng_confcons_v{_serializer.Version.Major}_{_serializer.Version.Minor}.xsd";
+        var documentVersion = Version.Parse(XDocument.Parse(xml).Root!.Attribute("ConfVersion")!.Value);
+        var schemaFileName = $"mremoteng_confcons_v{documentVersion.Major}_{documentVersion.Minor}.xsd";
         var schemaFile = GetTargetPath(schemaFileName);
         _xmlReaderSettings.Schemas.Add("http://mremoteng.org", schemaFile);
         _xmlReaderSettings.ValidationEventHandler += (sender, args) =>

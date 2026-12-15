@@ -50,6 +50,14 @@ namespace mRemoteNG.Properties {
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string SQLTrustedCertificateHost {
+            get { return ((string)(this["SQLTrustedCertificateHost"])); }
+            set { this["SQLTrustedCertificateHost"] = value; }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
         public string SQLHost {
             get {
                 return ((string)(this["SQLHost"]));
@@ -73,7 +81,7 @@ namespace mRemoteNG.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        [global::System.Configuration.DefaultSettingValueAttribute("mRemoteNG")]
         public string SQLDatabaseName {
             get {
                 return ((string)(this["SQLDatabaseName"]));

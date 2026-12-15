@@ -60,41 +60,50 @@ Rules for Variables
 - Variable names are case-insensitive.
 - Variables can be used in both the Filename and Arguments fields in External Tools.
 
-Special Character Escaping
-===========================
+External Tool Argument Safety
+=============================
 
-Expanded variables will be escaped using the rules below. There are two levels of escaping that are done:
+For non-elevated direct executables, mRemoteNG splits the argument template first,
+then substitutes each value as one literal argument. Spaces and quotes in a value
+cannot introduce additional arguments. A variable-only token expanding to empty
+is omitted; a literal prefix such as ``--option=%USERFIELD%`` remains.
+Values such as ``-v -X`` stay one argument. Put separate switches in the template.
 
-1. Escaping for standard argument splitting (C/C++ argv, CommandLineToArgvW, etc)
-2. Escaping shell metacharacters for ShellExecute.
+For cmd.exe (including %ComSpec%) and .bat/.cmd targets, substituted values
+containing ``& | < > ^ ( ) % ! "`` or line breaks are refused before launch.
+ArgumentList quoting is not a shell security boundary. Prefer a direct executable
+for values containing these characters. Template literals remain your responsibility.
+This guard also applies to environment-variable fallbacks: ``%ProgramFiles(x86)%``
+is refused because its expanded value contains parentheses. Environment values
+are not exempted from the guard.
 
-Argument Splitting Escaping
-----------------------------
+The guard does not protect renamed copies or links of cmd.exe,
+``powershell.exe -Command``, ``wscript``, ``conhost``, or other interpreters that
+parse arguments as commands. Avoid untrusted substitutions in those definitions.
 
-- Each quotation mark will be escaped by a backslash
-- One or more backslashes (\\) followed by a quotation mark ("):
-   - Each backslash will be escaped by another backslash
-   - The quotation mark will be escaped by a backslash
-      - If the connection's user field contains ``"This"`` is a ``\"test\"``
-      - Then %USERFIELD% is replaced with ``\"This\"`` is a ``\\\"test\\\"``
-- A variable name followed by a quotation mark (for example, %USERFIELD%") with a value ending in one or more backslashes:
-   - Each backslash will be escaped by another backslash
-   - Example:
-      - If the connection's user field contains ``c:\Example\``
-      - Then "%USERFIELD%" is replaced with ``"c:\Example\\"``
+Executable filenames starting or ending with any Unicode whitespace (including
+non-breaking and other Unicode spaces), or ending in a dot, are refused even with
+safe values or elevation enabled. Remove surrounding whitespace and trailing dots
+from the tool definition. Internal spaces in valid paths are preserved. Extensionless
+targets use PATHEXT and search directories in order, so an earlier batch wrapper
+can be selected instead of a later .exe. Specify the executable's full path and
+extension when you need a fixed target.
 
-To disable argument splitting escaping for a variable, precede its name with a minus (-) sign. For example: %-USERFIELD%
+Executable filenames containing a double quote are also refused before resolution
+or launch, including elevation. This applies after filename substitutions and to
+resolved PATHEXT candidates. Remove surrounding or stray quotes, including those
+added by "Copy as path". Unquoted paths containing spaces are supported; do not
+add quotes around the filename. This rule applies to ordinary executables as well
+as cmd and batch files, and does not change quoting in the Arguments field.
 
-Shell Metacharacter Escaping
------------------------------
+The existing ``%!USERFIELD%`` syntax explicitly disables substitution protection.
+It is unsafe for untrusted values with cmd or batch targets and may execute commands.
+``%-USERFIELD%`` disables only argument-splitting escaping; it does not opt out of
+shell protection. For direct executables both prefixes still produce one argv value.
 
-- The shell metacharacters are ( ) % ! ^ " < > & |
-- Each shell metacharacter will be escaped by a caret (^)
-
-To disable both argument splitting and shell metacharacter escaping for a variable, precede its name with an exclamation point (!).
-For example, %!USERFIELD%. This is not recommended and may cause unexpected results.
-
-Only variables that have been expanded will be escaped. It is up to you to escape the rest of the arguments.
+Elevated tools retain the legacy string-argument escaping rules: backslashes escape
+quotation marks and carets escape shell metacharacters. The cmd/batch refusal also
+applies before elevation. Integrated tools retain their separate existing launch path.
 
 See Also
 ========

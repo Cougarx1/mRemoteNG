@@ -6,6 +6,7 @@ using NUnit.Framework;
 namespace mRemoteNGTests.UI.Forms.OptionsPages
 {
     [TestFixture]
+    [SetUICulture("en-US")]
     [Apartment(ApartmentState.STA)]
     public class OptionsStartupExitPageTests : OptionsFormSetupAndTeardown
     {
@@ -28,8 +29,8 @@ namespace mRemoteNGTests.UI.Forms.OptionsPages
         {
             ListViewTester listViewTester = new("lstOptionPages", _optionsForm);
             listViewTester.Select("Startup/Exit");
-            CheckBox checkboxTester = _optionsForm.FindControl<CheckBox>("chkSaveConsOnExit");
-            Assert.That(checkboxTester.Text, Does.Match("Save connections"));
+            CheckBox checkboxTester = _optionsForm.FindControl<CheckBox>("chkReconnectOnStart");
+            Assert.That(checkboxTester.Text, Is.EqualTo("Reconnect to previously opened sessions on startup"));
         }
     }
 }

@@ -180,7 +180,7 @@ namespace mRemoteNG.UI.Forms
 
         private void InitOptionsPage(string pageName)
         {
-            OptionsPage page = null;
+            OptionsPage? page = null;
 
             switch (pageName)
             {
@@ -295,7 +295,7 @@ namespace mRemoteNG.UI.Forms
 
         private object ImageGetter(object rowobject)
         {
-            OptionsPage page = rowobject as OptionsPage;
+            OptionsPage? page = rowobject as OptionsPage;
             return page?.PageIcon == null ? _display.ScaleImage(Properties.Resources.F1Help_16x) : _display.ScaleImage(page.PageIcon);
         }
 
@@ -333,7 +333,7 @@ namespace mRemoteNG.UI.Forms
         private void BtnOK_Click(object sender, EventArgs e)
         {
             Logger.Instance.Log?.Debug($"[BtnOK_Click] START");
-            SaveOptions();
+            if (!SaveOptions()) return;
             ClearChangeFlags();
             CloseRequested?.Invoke(this, EventArgs.Empty);
             Logger.Instance.Log?.Debug($"[BtnOK_Click] END");
@@ -342,25 +342,32 @@ namespace mRemoteNG.UI.Forms
         private void BtnApply_Click(object sender, EventArgs e)
         {
             Logger.Instance.Log?.Debug($"[BtnApply_Click] START");
-            SaveOptions();
+            if (!SaveOptions()) return;
             // Clear change flags after applying
             ClearChangeFlags();
             Logger.Instance.Log?.Debug($"[BtnApply_Click] END");
         }
 
-        private void SaveOptions()
+        private bool SaveOptions()
         {
             foreach (OptionsPage page in _optionPages)
             {
                 Logger.Instance.Log?.Debug($"[SaveOptions] Saving page: {page.PageName}");
-                page.SaveSettings();
+                try { page.SaveSettings(); }
+                catch (InvalidOperationException ex) when (page is SqlServerPage)
+                {
+                    MessageBox.Show(this, ex.Message, page.PageName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return false;
+                }
             }
 
             Logger.Instance.Log?.Debug($"[SaveOptions] Configuration file: {(ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None)).FilePath}");
             Settings.Default.Save();
+            Properties.OptionsDBsPage.Default.Save();
+            return true;
         }
 
-        private void LstOptionPages_SelectedIndexChanged(object sender, EventArgs e)
+        private void LstOptionPages_SelectedIndexChanged(object? sender, EventArgs e)
         {
             // Guard against recursive calls that can cause infinite loops
             if (_isHandlingSelectionChange)
@@ -440,7 +447,7 @@ namespace mRemoteNG.UI.Forms
         /// </summary>
         internal void SaveAllOptions()
         {
-            SaveOptions();
+            if (!SaveOptions()) return;
             ClearChangeFlags();
         }
 

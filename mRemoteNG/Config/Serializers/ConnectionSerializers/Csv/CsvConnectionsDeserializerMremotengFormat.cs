@@ -1,6 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
+using Microsoft.VisualBasic.FileIO;
+using mRemoteNG.Resources.Language;
 using System.Runtime.Versioning;
 using mRemoteNG.Connection;
 using mRemoteNG.Connection.Protocol;
@@ -19,27 +22,75 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Csv
     {
         public ConnectionTreeModel Deserialize(string serializedData)
         {
-            string[] lines = serializedData.Split(new[] {"\r\n", "\r", "\n"}, StringSplitOptions.RemoveEmptyEntries);
-            List<string> csvHeaders = new();
-            // used to map a connectioninfo to it's parent's GUID
-            Dictionary<ConnectionInfo, string> parentMapping = new();
-
-            for (int lineNumber = 0; lineNumber < lines.Length; lineNumber++)
+            string csv = serializedData.TrimStart('\uFEFF');
+            const string portPreamble = CsvConnectionsSerializerMremotengFormat.ExplicitAliasPortPreamble;
+            bool rootOverrideAliasPort = false;
+            if (csv.StartsWith(portPreamble, StringComparison.Ordinal))
             {
-                string[] line = lines[lineNumber].Split(';');
-                if (lineNumber == 0)
-                    csvHeaders = line.ToList();
-                else
+                int next = portPreamble.Length;
+                if (csv.AsSpan(next).StartsWith(";root=true", StringComparison.Ordinal))
                 {
-                    ConnectionInfo connectionInfo = ParseConnectionInfo(csvHeaders, line);
-                    parentMapping.Add(connectionInfo, line[csvHeaders.IndexOf("Parent")]);
+                    rootOverrideAliasPort = true;
+                    next += ";root=true".Length;
                 }
+                if (next < csv.Length && csv[next] == '\r') next++;
+                if (next >= csv.Length || csv[next] != '\n')
+                    throw new FormatException(Language.CsvColumnCountMismatch);
+                csv = csv[(next + 1)..];
+            }
+            // Old exports wrote quotes literally. A quoted Name header identifies
+            // exports using CSV quoting, without reinterpreting historical passwords.
+            using var reader = new TextFieldParser(new StringReader(csv))
+            {
+                TextFieldType = FieldType.Delimited,
+                HasFieldsEnclosedInQuotes = csv.StartsWith("\"Name\";", StringComparison.Ordinal),
+                TrimWhiteSpace = false
+            };
+            reader.SetDelimiters(";");
+            var csvHeaders = (reader.ReadFields() ?? Array.Empty<string>()).ToList();
+            if (csvHeaders.Count > 0 && csvHeaders[^1] == "") csvHeaders.RemoveAt(csvHeaders.Count - 1);
+            RepairLegacyHeaders(csvHeaders);
+            Dictionary<ConnectionInfo, string> parentMapping = new();
+            while (!reader.EndOfData)
+            {
+                var line = reader.ReadFields() ?? Array.Empty<string>();
+                // Accept the exporter's final delimiter, but never guess when a
+                // historical unquoted password has inserted additional columns.
+                if (line.Length == csvHeaders.Count + 1 && line[^1] == "") line = line[..^1];
+                if (line.Length != csvHeaders.Count)
+                    throw new FormatException(Language.CsvColumnCountMismatch);
+                ConnectionInfo connectionInfo = ParseConnectionInfo(csvHeaders, line);
+                parentMapping.Add(connectionInfo, line[csvHeaders.IndexOf("Parent")]);
             }
 
             RootNodeInfo root = CreateTreeStructure(parentMapping);
+            root.OverrideAliasPort = rootOverrideAliasPort;
             ConnectionTreeModel connectionTreeModel = new();
             connectionTreeModel.AddRootNode(root);
             return connectionTreeModel;
+        }
+
+        private static void RepairLegacyHeaders(List<string> headers)
+        {
+            int merged = headers.IndexOf("RedirectDiskDrivesCustomRedirectPorts");
+            if (merged >= 0)
+            {
+                headers[merged] = "RedirectDiskDrivesCustom";
+                headers.Insert(merged + 1, "RedirectPorts");
+            }
+
+            // The old serializer emitted audio capture, RDP version, then UserViaAPI,
+            // despite listing UserViaAPI first in its header. This defect also
+            // predates the merged redirect header; repair the exact signature independently.
+            int userViaApi = headers.IndexOf("InheritUserViaAPI");
+            if (userViaApi >= 0 && userViaApi + 2 < headers.Count &&
+                headers[userViaApi + 1] == "InheritRedirectAudioCapture" &&
+                headers[userViaApi + 2] == "InheritRdpVersion")
+            {
+                headers[userViaApi] = "InheritRedirectAudioCapture";
+                headers[userViaApi + 1] = "InheritRdpVersion";
+                headers[userViaApi + 2] = "InheritUserViaAPI";
+            }
         }
 
         private RootNodeInfo CreateTreeStructure(Dictionary<ConnectionInfo, string> parentMapping)
@@ -56,7 +107,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Csv
                 }
 
                 // search for parent in the list by GUID
-                ContainerInfo parent = parentMapping
+                ContainerInfo? parent = parentMapping
                              .Keys
                              .OfType<ContainerInfo>()
                              .FirstOrDefault(info => info.ConstantID == node.Value);
@@ -104,9 +155,17 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Csv
                 ? connectionCsv[headers.IndexOf("Panel")]
                 : "";
 
-            connectionRecord.Username = headers.Contains("UserViaAPI")
+            connectionRecord.UserViaAPI = headers.Contains("UserViaAPI")
                 ? connectionCsv[headers.IndexOf("UserViaAPI")]
                 : "";
+
+            connectionRecord.Color = headers.Contains("Color")
+                ? connectionCsv[headers.IndexOf("Color")] : "";
+            connectionRecord.TabColor = headers.Contains("TabColor")
+                ? connectionCsv[headers.IndexOf("TabColor")] : "";
+            if (headers.Contains("ConnectionFrameColor") &&
+                Enum.TryParse(connectionCsv[headers.IndexOf("ConnectionFrameColor")], out ConnectionFrameColor frameColor))
+                connectionRecord.ConnectionFrameColor = frameColor;
 
             connectionRecord.Username = headers.Contains("Username")
                 ? connectionCsv[headers.IndexOf("Username")]
@@ -234,6 +293,13 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Csv
             {
                 if (int.TryParse(connectionCsv[headers.IndexOf("Port")], out int port))
                     connectionRecord.Port = port;
+            }
+
+            if (headers.Contains("OverrideAliasPort"))
+            {
+                if (!bool.TryParse(connectionCsv[headers.IndexOf("OverrideAliasPort")], out bool overrideAliasPort))
+                    throw new FormatException("Invalid OverrideAliasPort column.");
+                connectionRecord.OverrideAliasPort = overrideAliasPort;
             }
 
             if (headers.Contains("ConnectToConsole"))
@@ -367,6 +433,9 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Csv
                     connectionRecord.RedirectDiskDrives = value;
             }
 
+            if (headers.Contains("RedirectDiskDrivesCustom"))
+                connectionRecord.RedirectDiskDrivesCustom = connectionCsv[headers.IndexOf("RedirectDiskDrivesCustom")];
+
             if (headers.Contains("RedirectPorts"))
             {
                 if (bool.TryParse(connectionCsv[headers.IndexOf("RedirectPorts")], out bool value))
@@ -492,6 +561,15 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Csv
             }
 
             #region Inheritance
+
+            if (headers.Contains("InheritColor") && bool.TryParse(connectionCsv[headers.IndexOf("InheritColor")], out bool inheritColor))
+                connectionRecord.Inheritance.Color = inheritColor;
+            if (headers.Contains("InheritTabColor") && bool.TryParse(connectionCsv[headers.IndexOf("InheritTabColor")], out bool inheritTabColor))
+                connectionRecord.Inheritance.TabColor = inheritTabColor;
+            if (headers.Contains("InheritConnectionFrameColor") && bool.TryParse(connectionCsv[headers.IndexOf("InheritConnectionFrameColor")], out bool inheritFrameColor))
+                connectionRecord.Inheritance.ConnectionFrameColor = inheritFrameColor;
+            if (headers.Contains("InheritRDGatewayAccessToken") && bool.TryParse(connectionCsv[headers.IndexOf("InheritRDGatewayAccessToken")], out bool inheritGatewayToken))
+                connectionRecord.Inheritance.RDGatewayAccessToken = inheritGatewayToken;
 
             if (headers.Contains("InheritCacheBitmaps"))
             {

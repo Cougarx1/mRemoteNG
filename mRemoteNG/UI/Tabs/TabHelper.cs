@@ -31,7 +31,7 @@ namespace mRemoteNG.UI.Tabs
 
         private void findCurrentPanel()
         {
-            System.Windows.Forms.Control currentForm = currentTab.Parent;
+            System.Windows.Forms.Control? currentForm = currentTab.Parent;
             while (currentForm != null && !(currentForm is ConnectionWindow))
             {
                 currentForm = currentForm.Parent;

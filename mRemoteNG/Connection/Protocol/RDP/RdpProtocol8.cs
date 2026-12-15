@@ -24,6 +24,8 @@ namespace mRemoteNG.Connection.Protocol.RDP
         private MsRdpClient8NotSafeForScripting RdpClient8 => (MsRdpClient8NotSafeForScripting)((AxHost)Control).GetOcx();
 
         protected override RdpVersion RdpProtocolVersion => RDP.RdpVersion.Rdc8;
+        protected virtual Form ResizeWindow => _frmMain;
+
         protected FormWindowState LastWindowState = FormWindowState.Minimized;
 
         // Debounce timer to reduce flickering during resize
@@ -79,15 +81,19 @@ namespace mRemoteNG.Connection.Protocol.RDP
             }
         }
 
-        protected override void Resize(object sender, EventArgs e)
+        protected override void Resize(object? sender, EventArgs e)
         {
-            if (_frmMain == null) return;
+            if (ResizeWindow == null) return;
 
-            // Skip resize entirely when minimized or minimizing
-            if (_frmMain.WindowState == FormWindowState.Minimized) return;
+            // Remember minimization so restoring to the previous state resizes the session.
+            if (ResizeWindow.WindowState == FormWindowState.Minimized)
+            {
+                LastWindowState = FormWindowState.Minimized;
+                return;
+            }
 
             Runtime.MessageCollector.AddMessage(MessageClass.DebugMsg,
-                $"Resize() called - WindowState={_frmMain.WindowState}, LastWindowState={LastWindowState}");
+                $"Resize() called - WindowState={ResizeWindow.WindowState}, LastWindowState={LastWindowState}");
 
             // Update control size during resize to keep UI synchronized
             // Actual RDP session resize is deferred to ResizeEnd() to prevent flickering
@@ -95,32 +101,32 @@ namespace mRemoteNG.Connection.Protocol.RDP
 
             // Only resize RDP session on window state changes (Maximize/Restore)
             // Manual drag-resizing will be handled by ResizeEnd()
-            if (LastWindowState != _frmMain.WindowState)
+            if (LastWindowState != ResizeWindow.WindowState)
             {
                 Runtime.MessageCollector.AddMessage(MessageClass.DebugMsg,
-                    $"Resize() - Window state changed from {LastWindowState} to {_frmMain.WindowState}, calling DoResizeClient()");
-                LastWindowState = _frmMain.WindowState;
+                    $"Resize() - Window state changed from {LastWindowState} to {ResizeWindow.WindowState}, calling DoResizeClient()");
+                LastWindowState = ResizeWindow.WindowState;
                 DoResizeClient();
             }
             else
             {
                 Runtime.MessageCollector.AddMessage(MessageClass.DebugMsg,
-                    $"Resize() - Window state unchanged ({_frmMain.WindowState}), deferring to ResizeEnd()");
+                    $"Resize() - Window state unchanged ({ResizeWindow.WindowState}), deferring to ResizeEnd()");
             }
         }
 
-        protected override void ResizeEnd(object sender, EventArgs e)
+        protected override void ResizeEnd(object? sender, EventArgs e)
         {
-            if (_frmMain == null) return;
+            if (ResizeWindow == null) return;
 
             // Skip resize when minimized
-            if (_frmMain.WindowState == FormWindowState.Minimized) return;
+            if (ResizeWindow.WindowState == FormWindowState.Minimized) return;
 
             Runtime.MessageCollector.AddMessage(MessageClass.DebugMsg,
-                $"ResizeEnd() called - WindowState={_frmMain.WindowState}");
+                $"ResizeEnd() called - WindowState={ResizeWindow.WindowState}");
 
             // Update window state tracking
-            LastWindowState = _frmMain.WindowState;
+            LastWindowState = ResizeWindow.WindowState;
 
             // Update control size immediately (no flicker)
             DoResizeControl();
@@ -129,7 +135,7 @@ namespace mRemoteNG.Connection.Protocol.RDP
             ScheduleDebouncedResize();
         }
 
-        private void ScheduleDebouncedResize()
+        protected virtual void ScheduleDebouncedResize()
         {
             if (InterfaceControl == null) return;
 
@@ -145,7 +151,7 @@ namespace mRemoteNG.Connection.Protocol.RDP
                 $"Resize debounced - will resize to {_pendingResizeSize.Width}x{_pendingResizeSize.Height} after 300ms");
         }
 
-        private void ResizeDebounceTimer_Elapsed(object sender, System.Timers.ElapsedEventArgs e)
+        private void ResizeDebounceTimer_Elapsed(object? sender, System.Timers.ElapsedEventArgs e)
         {
             if (!_hasPendingResize) return;
 
@@ -195,7 +201,7 @@ namespace mRemoteNG.Connection.Protocol.RDP
             }
         }
 
-        private void OnDisplaySettingsChanged(object sender, EventArgs e)
+        private void OnDisplaySettingsChanged(object? sender, EventArgs e)
         {
             // When display settings change (e.g., outer RDP session reconnects with a different
             // resolution/viewport), schedule a debounced resize so the inner RDP session is
@@ -220,7 +226,7 @@ namespace mRemoteNG.Connection.Protocol.RDP
             return new AxMsRdpClient8NotSafeForScripting();
         }
 
-        private void DoResizeClient()
+        protected virtual void DoResizeClient()
         {
             if (!loginComplete)
             {
@@ -273,7 +279,7 @@ namespace mRemoteNG.Connection.Protocol.RDP
             }
         }
 
-        private bool DoResizeControl()
+        protected virtual bool DoResizeControl()
         {
             if (Control == null || InterfaceControl == null) return false;
 

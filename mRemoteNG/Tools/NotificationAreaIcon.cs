@@ -78,7 +78,7 @@ namespace mRemoteNG.Tools
             }
         }
 
-        private void nI_MouseClick(object sender, MouseEventArgs e)
+        private void nI_MouseClick(object? sender, MouseEventArgs e)
         {
             if (e.Button != MouseButtons.Right) return;
             _cMenCons.DropDownItems.Clear();
@@ -94,7 +94,7 @@ namespace mRemoteNG.Tools
             _cMenCons.DropDownItems.AddRange(rootMenuItems);
         }
 
-        private static void nI_MouseDoubleClick(object sender, MouseEventArgs e)
+        private static void nI_MouseDoubleClick(object? sender, MouseEventArgs e)
         {
             if (FrmMain.Visible)
             {
@@ -124,16 +124,16 @@ namespace mRemoteNG.Tools
             FrmMain.PreviousWindowState = FrmMain.WindowState;
         }
 
-        private void ConMenItem_MouseUp(object sender, MouseEventArgs e)
+        private void ConMenItem_MouseUp(object? sender, MouseEventArgs e)
         {
             if (e.Button != MouseButtons.Left) return;
-            if (((ToolStripMenuItem)sender).Tag is ContainerInfo) return;
+            if (sender is not ToolStripMenuItem { Tag: ConnectionInfo connection } || connection is ContainerInfo) return;
             if (FrmMain.Visible == false)
                 ShowForm();
-            Runtime.ConnectionInitiator.OpenConnection((ConnectionInfo)((ToolStripMenuItem)sender).Tag);
+            Runtime.ConnectionInitiator.OpenConnection(connection);
         }
 
-        private static void cMenExit_Click(object sender, EventArgs e)
+        private static void cMenExit_Click(object? sender, EventArgs e)
         {
             Shutdown.Quit();
         }

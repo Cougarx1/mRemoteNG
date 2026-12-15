@@ -106,11 +106,11 @@ namespace mRemoteNG.UI.Panels
             return cMenClose;
         }
 
-        private static void cMenConnectionPanelRename_Click(object sender, EventArgs e)
+        private static void cMenConnectionPanelRename_Click(object? sender, EventArgs e)
         {
             try
             {
-                ConnectionWindow conW = (ConnectionWindow)((ToolStripMenuItem)sender).Tag;
+                ConnectionWindow? conW = (ConnectionWindow?)((ToolStripMenuItem)sender).Tag;
 
                 using (FrmInputBox newTitle = new(Language.NewTitle, Language.NewTitle + ":", ""))
                     if (newTitle.ShowDialog() == DialogResult.OK && !string.IsNullOrEmpty(newTitle.returnValue))
@@ -122,11 +122,11 @@ namespace mRemoteNG.UI.Panels
             }
         }
 
-        private static void cMenConnectionPanelClose_Click(object sender, EventArgs e)
+        private static void cMenConnectionPanelClose_Click(object? sender, EventArgs e)
         {
             try
             {
-                ConnectionWindow conW = (ConnectionWindow)((ToolStripMenuItem)sender).Tag;
+                ConnectionWindow? conW = (ConnectionWindow?)((ToolStripMenuItem)sender).Tag;
                 conW.Close();
             }
             catch (Exception ex)
@@ -135,11 +135,11 @@ namespace mRemoteNG.UI.Panels
             }
         }
 
-        private static void cMenConnectionPanelScreens_DropDownOpening(object sender, EventArgs e)
+        private static void cMenConnectionPanelScreens_DropDownOpening(object? sender, EventArgs e)
         {
             try
             {
-                ToolStripMenuItem cMenScreens = (ToolStripMenuItem)sender;
+                ToolStripMenuItem? cMenScreens = (ToolStripMenuItem?)sender;
                 cMenScreens.DropDownItems.Clear();
 
                 for (int i = 0; i <= Screen.AllScreens.Length - 1; i++)
@@ -161,13 +161,13 @@ namespace mRemoteNG.UI.Panels
             }
         }
 
-        private static void cMenConnectionPanelScreen_Click(object sender, EventArgs e)
+        private static void cMenConnectionPanelScreen_Click(object? sender, EventArgs e)
         {
-            Screen screen = null;
-            DockContent panel = null;
+            Screen? screen = null;
+            DockContent? panel = null;
             try
             {
-                IEnumerable tagEnumeration = (IEnumerable)((ToolStripMenuItem)sender).Tag;
+                IEnumerable? tagEnumeration = (IEnumerable?)((ToolStripMenuItem)sender).Tag;
                 if (tagEnumeration == null) return;
                 foreach (object obj in tagEnumeration)
                 {

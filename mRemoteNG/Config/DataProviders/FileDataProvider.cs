@@ -64,6 +64,7 @@ namespace mRemoteNG.Config.DataProviders
             catch (Exception ex)
             {
                 Runtime.MessageCollector.AddExceptionStackTrace($"Failed to save file {FilePath}", ex);
+                throw;
             }
         }
 
@@ -83,7 +84,7 @@ namespace mRemoteNG.Config.DataProviders
 
         private void CreateMissingDirectories()
         {
-            string dirname = Path.GetDirectoryName(FilePath);
+            string? dirname = Path.GetDirectoryName(FilePath);
             if (dirname == null) return;
             Directory.CreateDirectory(dirname);
         }

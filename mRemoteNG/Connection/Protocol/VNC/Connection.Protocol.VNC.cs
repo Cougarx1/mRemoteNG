@@ -192,7 +192,7 @@ namespace mRemoteNG.Connection.Protocol.VNC
 
         private static void CallBackMethod(IAsyncResult asyncresult)
         {
-            TcpClient tcpclient = null;
+            TcpClient? tcpclient = null;
             try
             {
                 _isConnectionSuccessful = false;
@@ -225,7 +225,7 @@ namespace mRemoteNG.Connection.Protocol.VNC
             _vnc.AutoScroll = _info.VNCSmartSizeMode == SmartSizeMode.SmartSNo;
         }
 
-        private void VNCEvent_Disconnected(object sender, EventArgs e)
+        private void VNCEvent_Disconnected(object? sender, EventArgs e)
         {
             FrmMain.ClipboardChanged -= VNCEvent_ClipboardChanged;
             Event_Disconnected(this, @"VncSharp Disconnected.", null);

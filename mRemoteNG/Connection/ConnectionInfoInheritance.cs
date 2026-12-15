@@ -657,7 +657,7 @@ namespace mRemoteNG.Connection
             IEnumerable<PropertyInfo> properties = GetProperties();
             foreach (PropertyInfo property in properties)
             {
-                object newPropertyValue = property.GetValue(otherInheritanceObject, null);
+                object? newPropertyValue = property.GetValue(otherInheritanceObject, null);
                 property.SetValue(this, newPropertyValue, null);
             }
         }

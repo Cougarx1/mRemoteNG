@@ -1,5 +1,6 @@
-﻿using mRemoteNG.App;
+using mRemoteNG.App;
 using mRemoteNG.Connection;
+using System;
 using mRemoteNG.Connection.Protocol;
 using mRemoteNG.Tools;
 using mRemoteNG.Tools.CustomCollections;
@@ -19,6 +20,70 @@ public class IntegratedProgramTests
         TryIntegrate = true
     };
 
+
+    [TestCase("\"cmd.exe\"")]
+    [TestCase("cmd.exe\"")]
+    [TestCase("\"cmd.exe")]
+    [TestCase("cmd\".exe")]
+    [TestCase("\"C:\\Program Files\\Example Tool\\tool.exe\"")]
+    public void IntegratedExecutableQuotesAreRejectedBeforeStart(string fileName)
+    {
+        var tool = new ExternalTool { FileName = fileName };
+        var error = Assert.Throws<ArgumentException>(() => IntegratedProgram.BuildStartInfo(tool));
+        Assert.That(error!.Message, Is.EqualTo(mRemoteNG.Resources.Language.Language.ExternalToolQuotedExecutablePath));
+    }
+
+    [TestCase("%DESCRIPTION%")]
+    [TestCase("%!DESCRIPTION%")]
+    public void IntegratedExecutableQuotesIntroducedBySubstitutionAreRejected(string template)
+    {
+        var tool = new ExternalTool { FileName = template,
+            ConnectionInfo = new ConnectionInfo { Description = "\"cmd.exe\"" } };
+        var error = Assert.Throws<ArgumentException>(() => IntegratedProgram.BuildStartInfo(tool));
+        Assert.That(error!.Message, Is.EqualTo(mRemoteNG.Resources.Language.Language.ExternalToolQuotedExecutablePath));
+    }
+
+    [TestCase(" cmd.exe")]
+    [TestCase("cmd.exe ")]
+    [TestCase("\u00A0cmd.exe")]
+    [TestCase("cmd.exe\u3000")]
+    [TestCase("cmd.exe.")]
+    public void IntegratedExecutableBoundaryAmbiguityIsRejectedBeforeStart(string fileName)
+    {
+        var tool = new ExternalTool { FileName = fileName };
+        var error = Assert.Throws<ArgumentException>(() => IntegratedProgram.BuildStartInfo(tool));
+        Assert.That(error!.Message, Is.EqualTo(mRemoteNG.Resources.Language.Language.ExternalToolAmbiguousExecutablePath));
+    }
+
+    [Test]
+    public void IntegratedExecutablePreservesInternalSpacesAndLiteralOperands()
+    {
+        const string fileName = @"C:\Program Files\Example Tool\tool.exe";
+        var tool = new ExternalTool
+        {
+            FileName = fileName,
+            Arguments = "%USERFIELD% /x %!USERFIELD%",
+            RunElevated = true,
+            WorkingDir = @"C:\Ignored",
+            ConnectionInfo = new ConnectionInfo { UserField = "literal&value" }
+        };
+
+        var startInfo = IntegratedProgram.BuildStartInfo(tool);
+        Assert.That(startInfo.FileName, Is.EqualTo(fileName));
+        Assert.That(startInfo.Arguments, Is.Empty);
+        Assert.That(startInfo.ArgumentList, Is.EqualTo(new[] { "literal&value", "/x", "literal&value" }));
+        Assert.That(startInfo.UseShellExecute, Is.False);
+        Assert.That(startInfo.WorkingDirectory, Is.Empty);
+    }
+
+    [Test]
+    public void IntegratedExecutableValidSubstitutionUsesFinalFilename()
+    {
+        var tool = new ExternalTool { FileName = "%DESCRIPTION%",
+            ConnectionInfo = new ConnectionInfo { Description = "ordinary.exe" } };
+        var startInfo = IntegratedProgram.BuildStartInfo(tool);
+        Assert.That(startInfo.FileName, Is.EqualTo("ordinary.exe"));
+    }
 
     [Test]
     public void CanStartExternalApp()

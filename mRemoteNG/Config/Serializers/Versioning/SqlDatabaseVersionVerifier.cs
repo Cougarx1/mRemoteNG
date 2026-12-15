@@ -11,7 +11,7 @@ namespace mRemoteNG.Config.Serializers.Versioning
     [SupportedOSPlatform("windows")]
     public class SqlDatabaseVersionVerifier(IDatabaseConnector databaseConnector)
     {
-        private readonly Version _currentSupportedVersion = new(3, 0);
+        private readonly Version _currentSupportedVersion = new(3, 1);
 
         private readonly IDatabaseConnector _databaseConnector = databaseConnector ?? throw new ArgumentNullException(nameof(databaseConnector));
 
@@ -23,7 +23,7 @@ namespace mRemoteNG.Config.Serializers.Versioning
 
                 if (databaseVersion.Equals(_currentSupportedVersion))
                 {
-                    return true;
+                    return SqlVersion30To31Upgrader.HasCompatibleSchema(_databaseConnector);
                 }
 
                 IVersionUpgrader[] dbUpgraders = new IVersionUpgrader[]
@@ -36,6 +36,7 @@ namespace mRemoteNG.Config.Serializers.Versioning
                     new SqlVersion27To28Upgrader(_databaseConnector),
                     new SqlVersion28To29Upgrader(_databaseConnector),
                     new SqlVersion29To30Upgrader(_databaseConnector),
+                    new SqlVersion30To31Upgrader(_databaseConnector),
                 };
 
                 foreach (IVersionUpgrader upgrader in dbUpgraders)
@@ -49,7 +50,7 @@ namespace mRemoteNG.Config.Serializers.Versioning
                 // DB is at the highest current supported version
                 if (databaseVersion.CompareTo(_currentSupportedVersion) == 0)
                 {
-                    return true;
+                    return SqlVersion30To31Upgrader.HasCompatibleSchema(_databaseConnector);
                 }
 
                 Runtime.MessageCollector.AddMessage(MessageClass.WarningMsg, string.Format(Language.ErrorBadDatabaseVersion, databaseVersion, GeneralAppInfo.ProductName));

@@ -489,9 +489,10 @@ namespace mRemoteNG.UI.TaskDialog
         #region EVENTS
 
         //--------------------------------------------------------------------------------
-        private void CommandButton_Click(object sender, EventArgs e)
+        private void CommandButton_Click(object? sender, EventArgs e)
         {
-            CommandButtonClickedIndex = (int)((CommandButton)sender).Tag;
+            if (sender is not CommandButton { Tag: int index }) return;
+            CommandButtonClickedIndex = index;
             DialogResult = DialogResult.OK;
         }
 

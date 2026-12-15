@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="{AB0146D1-7F3B-47DE-A629-E5EB5D7C1F29}" Name="$(var.ProductName)" Language="1033" Version="$(var.ProductVersion)" Manufacturer="$(var.Publisher)" UpgradeCode="{0FA41C93-8049-438A-9C30-4FB225B1AC94}">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64" Description="$(var.Description)" Comments="$(var.Description)" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is installed." />
+    <Upgrade Id="{0FA41C93-8049-438A-9C30-4FB225B1AC94}"><UpgradeVersion Minimum="1.1.0" IncludeMinimum="yes" Maximum="1.1.0" IncludeMaximum="yes" OnlyDetect="yes" Property="OTHERPREVIEW" /></Upgrade><Condition Message="Remove the other installation of this version before installing mRemoteNG.">Installed OR NOT OTHERPREVIEW</Condition><MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
+    <Icon Id="mRemoteNG.exe" SourceFile="$(var.HarvestPath)\Icons\mRemoteNG.ico"/>
+    <Property Id="ARPPRODUCTICON" Value="mRemoteNG.exe"/>
+    <Binary Id="Detector" SourceFile="DetectRuntime.dll"/>
+    <CustomAction Id="ReadDesktopRuntime" BinaryKey="Detector" DllEntry="DetectRuntime" Execute="immediate" Return="check"/>
+    <InstallUISequence><Custom Action="ReadDesktopRuntime" Before="LaunchConditions">1</Custom></InstallUISequence>
+    <InstallExecuteSequence><Custom Action="ReadDesktopRuntime" Before="LaunchConditions">1</Custom></InstallExecuteSequence>
+    <Condition Message="Install Microsoft .NET 10 Desktop Runtime x64, version 10.0.16 or a later 10.0 servicing release, then run this installer again.">Installed OR (VersionNT64 AND PathBDesktopReady)</Condition>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder"><Directory Id="PublisherDir" Name="$(var.Publisher)"><Directory Id="INSTALLDIR" Name="$(var.ProductName)"/></Directory></Directory>
+      <Directory Id="ProgramMenuFolder"><Directory Id="EditionMenu" Name="$(var.Publisher)"/></Directory>
+    </Directory>
+    <Feature Id="Application" Title="$(var.ProductName)" Level="1"><ComponentGroupRef Id="Payload"/></Feature>
+  </Product>
+</Wix>
+

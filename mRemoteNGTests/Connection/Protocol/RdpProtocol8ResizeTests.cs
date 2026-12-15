@@ -1,5 +1,7 @@
 using System;
 using System.Drawing;
+using System.Reflection;
+using System.Threading;
 using System.Windows.Forms;
 using mRemoteNG.Connection;
 using mRemoteNG.Connection.Protocol;
@@ -11,6 +13,7 @@ using NUnit.Framework;
 namespace mRemoteNGTests.Connection.Protocol
 {
     [TestFixture]
+    [Apartment(ApartmentState.STA)]
     public class RdpProtocol8ResizeTests
     {
         private TestableRdpProtocol8 _rdpProtocol;
@@ -48,7 +51,7 @@ namespace mRemoteNGTests.Connection.Protocol
             };
 
             // Create testable RDP protocol instance
-            _rdpProtocol = new TestableRdpProtocol8(_testForm);
+            _rdpProtocol = new TestableRdpProtocol8(_testForm, _interfaceControl);
         }
 
         [TearDown]
@@ -266,11 +269,12 @@ namespace mRemoteNGTests.Connection.Protocol
                 "DoResizeClient should be called when restoring");
         }
 
-        [Test]
-        public void MinimizeRestore_Sequence_WorksCorrectly()
+        [TestCase(FormWindowState.Normal)]
+        [TestCase(FormWindowState.Maximized)]
+        public void MinimizeRestore_Sequence_WorksCorrectly(FormWindowState restoredState)
         {
-            // Arrange - Start in Normal state
-            _testForm.WindowState = FormWindowState.Normal;
+            // Arrange - Start in the state to which the window will be restored
+            _testForm.WindowState = restoredState;
             _rdpProtocol.SimulateResize(null, EventArgs.Empty);
             _rdpProtocol.ResetResizeCounts();
 
@@ -282,7 +286,7 @@ namespace mRemoteNGTests.Connection.Protocol
             _rdpProtocol.ResetResizeCounts();
 
             // Act - Restore from minimize
-            _testForm.WindowState = FormWindowState.Normal;
+            _testForm.WindowState = restoredState;
             _rdpProtocol.SimulateResize(null, EventArgs.Empty);
 
             // Assert
@@ -292,91 +296,69 @@ namespace mRemoteNGTests.Connection.Protocol
                 "DoResizeClient should be called when restoring from minimize");
         }
 
-        /// <summary>
-        /// Testable version of RdpProtocol8 that exposes resize methods for testing
-        /// </summary>
-        private class TestableRdpProtocol8 : IDisposable
+        // Exercise the production resize state machine and debounce callback without an RDP server.
+        private class TestableRdpProtocol8 : RdpProtocol8
         {
             private readonly Form _mainForm;
-            private FormWindowState _lastWindowState = FormWindowState.Normal;
-            private bool _hasPendingResize = false;
+            private readonly System.Timers.Timer _timer;
+            protected override Form ResizeWindow => _mainForm;
 
             public int DoResizeControlCallCount { get; private set; }
             public int DoResizeClientCallCount { get; private set; }
             public int DebounceScheduledCount { get; private set; }
 
-            public TestableRdpProtocol8(Form mainForm)
+            public TestableRdpProtocol8(Form mainForm, InterfaceControl interfaceControl)
             {
                 _mainForm = mainForm;
+                InterfaceControl = interfaceControl;
+                Control = new Panel();
+                _ = interfaceControl.Handle;
+                _timer = (System.Timers.Timer)typeof(RdpProtocol8)
+                    .GetField("_resizeDebounceTimer", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .GetValue(this)!;
+                // Fire the callback explicitly to avoid timing-dependent tests.
+                _timer.Interval = int.MaxValue;
             }
 
-            public void SimulateResize(object sender, EventArgs e)
+            public void SimulateResize(object sender, EventArgs e) => Resize(sender, e);
+            public void SimulateResizeEnd(object sender, EventArgs e) => ResizeEnd(sender, e);
+
+            protected override void ScheduleDebouncedResize()
             {
-                // Replicate the logic from RdpProtocol8.Resize()
-                if (_mainForm.WindowState == FormWindowState.Minimized) return;
-
-                DoResizeControl();
-
-                if (_lastWindowState != _mainForm.WindowState)
-                {
-                    _lastWindowState = _mainForm.WindowState;
-                    DoResizeClient();
-                }
-            }
-
-            public void SimulateResizeEnd(object sender, EventArgs e)
-            {
-                // Replicate the logic from RdpProtocol8.ResizeEnd() with debounce
-                if (_mainForm.WindowState == FormWindowState.Minimized) return;
-
-                _lastWindowState = _mainForm.WindowState;
-                DoResizeControl();
-
-                // Schedule debounced resize instead of calling DoResizeClient immediately
-                ScheduleDebouncedResize();
-            }
-
-            private void ScheduleDebouncedResize()
-            {
-                _hasPendingResize = true;
+                base.ScheduleDebouncedResize();
+                _timer.Stop();
                 DebounceScheduledCount++;
             }
 
             public void SimulateDebounceTimerElapsed()
             {
-                if (!_hasPendingResize) return;
-                _hasPendingResize = false;
-                DoResizeClient();
+                typeof(RdpProtocol8).GetMethod("ResizeDebounceTimer_Elapsed",
+                    BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(this, new object[] { null, null });
             }
 
-            public void DoResizeControl()
+            protected override bool DoResizeControl()
             {
                 DoResizeControlCallCount++;
+                return true;
             }
 
-            public void DoResizeClient()
-            {
-                DoResizeClientCallCount++;
-            }
+            protected override void DoResizeClient() => DoResizeClientCallCount++;
 
             public void ResetResizeCounts()
             {
                 DoResizeControlCallCount = 0;
                 DoResizeClientCallCount = 0;
                 DebounceScheduledCount = 0;
-                _hasPendingResize = false;
             }
 
-            public FormWindowState GetLastWindowState() => _lastWindowState;
+            public FormWindowState GetLastWindowState() => LastWindowState;
+            public void SetLastWindowState(FormWindowState state) => LastWindowState = state;
 
-            public void SetLastWindowState(FormWindowState state)
+            public new void Dispose()
             {
-                _lastWindowState = state;
-            }
-
-            public void Dispose()
-            {
-                // Cleanup if needed
+                _timer.Dispose();
+                Control.Dispose();
+                base.Dispose();
             }
         }
     }

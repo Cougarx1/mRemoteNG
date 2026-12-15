@@ -184,7 +184,7 @@ namespace mRemoteNG.Connection.Protocol.Http
             }
         }
 
-        private void CoreWebView2_NewWindowRequested(object sender, CoreWebView2NewWindowRequestedEventArgs e)
+        private void CoreWebView2_NewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
         {
             // Suppress the popup (prevent it from opening in a new window)
             e.Handled = true;
@@ -233,7 +233,7 @@ namespace mRemoteNG.Connection.Protocol.Http
 
         #region Events
 
-        private void Edge_CoreWebView2InitializationCompleted(object sender, Microsoft.Web.WebView2.Core.CoreWebView2InitializationCompletedEventArgs e)
+        private void Edge_CoreWebView2InitializationCompleted(object? sender, Microsoft.Web.WebView2.Core.CoreWebView2InitializationCompletedEventArgs e)
         {
             if (!e.IsSuccess)
             {
@@ -241,7 +241,7 @@ namespace mRemoteNG.Connection.Protocol.Http
             }
         }
 
-        private void WBrowser_Navigated(object sender, WebBrowserNavigatedEventArgs e)
+        private void WBrowser_Navigated(object? sender, WebBrowserNavigatedEventArgs e)
         {
             if (_wBrowser is not WebBrowser objWebBrowser) return;
 
@@ -251,7 +251,7 @@ namespace mRemoteNG.Connection.Protocol.Http
             objWebBrowser.Navigated -= WBrowser_Navigated;
         }
 
-        private void WBrowser_DocumentTitleChanged(object sender, EventArgs e)
+        private void WBrowser_DocumentTitleChanged(object? sender, EventArgs e)
         {
             try
             {

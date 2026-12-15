@@ -19,15 +19,15 @@ namespace mRemoteNG.Connection
     {
         #region Fields
 
-        private string _name;
-        private string _description;
-        private string _icon;
-        private string _panel;
-        private string _color;
-        private string _tabColor;
+        private string _name = string.Empty;
+        private string _description = string.Empty;
+        private string _icon = string.Empty;
+        private string _panel = string.Empty;
+        private string _color = string.Empty;
+        private string _tabColor = string.Empty;
         private ConnectionFrameColor _connectionFrameColor;
 
-        private string _hostname;
+        private string _hostname = string.Empty;
         private ExternalAddressProvider _externalAddressProvider;
         private string _ec2InstanceId = "";
         private string _ec2Region = "";
@@ -46,15 +46,15 @@ namespace mRemoteNG.Connection
         private string _sshTunnelConnectionName = "";
         private ProtocolType _protocol;
         private RdpVersion _rdpProtocolVersion = RdpVersion.Rdc10;
-        private string _extApp;
+        private string _extApp = string.Empty;
         private int _port;
         private string _sshOptions = "";
-        private string _puttySession;
+        private string _puttySession = string.Empty;
         private bool _useConsoleSession;
         private AuthenticationLevel _rdpAuthenticationLevel;
         private int _rdpMinutesToIdleTimeout;
         private bool _rdpAlertIdleTimeout;
-        private string _loadBalanceInfo;
+        private string _loadBalanceInfo = string.Empty;
         private HTTPBase.RenderingEngine _renderingEngine;
         private bool _useCredSsp;
         private bool _useRestrictedAdmin;
@@ -63,12 +63,12 @@ namespace mRemoteNG.Connection
         private bool _useRedirectionServerName;
 
         private RDGatewayUsageMethod _rdGatewayUsageMethod;
-        private string _rdGatewayHostname;
+        private string _rdGatewayHostname = string.Empty;
         private RDGatewayUseConnectionCredentials _rdGatewayUseConnectionCredentials;
-        private string _rdGatewayUsername;
-        private string _rdGatewayPassword;
-        private string _rdGatewayDomain;
-        private string _rdGatewayAccessToken;
+        private string _rdGatewayUsername = string.Empty;
+        private string _rdGatewayPassword = string.Empty;
+        private string _rdGatewayDomain = string.Empty;
+        private string _rdGatewayAccessToken = string.Empty;
         private ExternalCredentialProvider _rdGatewayExternalCredentialProvider;
         private string _rdGatewayUserViaAPI = "";
 
@@ -88,7 +88,7 @@ namespace mRemoteNG.Connection
 
         private bool _redirectKeys;
         private RDPDiskDrives _redirectDiskDrives;
-        private string _redirectDiskDrivesCustom;
+        private string _redirectDiskDrivesCustom = string.Empty;
         private bool _redirectPrinters;
         private bool _redirectClipboard;
         private bool _redirectPorts;
@@ -97,24 +97,24 @@ namespace mRemoteNG.Connection
         private RDPSoundQuality _soundQuality;
         private bool _redirectAudioCapture;
 
-        private string _preExtApp;
-        private string _postExtApp;
-        private string _macAddress;
-        private string _openingCommand;
-        private string _userField;
+        private string _preExtApp = string.Empty;
+        private string _postExtApp = string.Empty;
+        private string _macAddress = string.Empty;
+        private string _openingCommand = string.Empty;
+        private string _userField = string.Empty;
         private string _environmentTags = "";
-        private string _rdpStartProgram;
-        private string _rdpStartProgramWorkDir;
+        private string _rdpStartProgram = string.Empty;
+        private string _rdpStartProgramWorkDir = string.Empty;
         private bool _favorite;
 
         private ProtocolVNC.Compression _vncCompression;
         private ProtocolVNC.Encoding _vncEncoding;
         private ProtocolVNC.AuthMode _vncAuthMode;
         private ProtocolVNC.ProxyType _vncProxyType;
-        private string _vncProxyIp;
+        private string _vncProxyIp = string.Empty;
         private int _vncProxyPort;
-        private string _vncProxyUsername;
-        private string _vncProxyPassword;
+        private string _vncProxyUsername = string.Empty;
+        private string _vncProxyPassword = string.Empty;
         private ProtocolVNC.Colors _vncColors;
         private ProtocolVNC.SmartSizeMode _vncSmartSizeMode;
         private bool _vncViewOnly;
@@ -204,7 +204,7 @@ namespace mRemoteNG.Connection
          AttributeUsedInAllProtocolsExcept()]
         public virtual string Hostname
         {
-            get => _hostname.Trim();
+            get => _hostname?.Trim() ?? string.Empty;
             set => SetField(ref _hostname, value?.Trim(), "Hostname");
         }
 

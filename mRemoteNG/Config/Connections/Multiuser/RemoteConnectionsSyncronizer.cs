@@ -1,4 +1,4 @@
-﻿using mRemoteNG.App;
+using mRemoteNG.App;
 using System;
 using System.Runtime.Versioning;
 using System.Timers;
@@ -10,6 +10,9 @@ namespace mRemoteNG.Config.Connections.Multiuser
     [SupportedOSPlatform("windows")]
     public class RemoteConnectionsSyncronizer : IConnectionsUpdateChecker
     {
+        private volatile bool _stoppedAfterFailure;
+        private volatile bool _disposed;
+        private volatile bool _enabled;
         private readonly System.Timers.Timer _updateTimer;
         private readonly IConnectionsUpdateChecker _updateChecker;
 
@@ -21,7 +24,7 @@ namespace mRemoteNG.Config.Connections.Multiuser
         public RemoteConnectionsSyncronizer(IConnectionsUpdateChecker updateChecker)
         {
             _updateChecker = updateChecker;
-            _updateTimer = new System.Timers.Timer(3000);
+            _updateTimer = new System.Timers.Timer(3000) { AutoReset = false };
             SetEventListeners();
         }
 
@@ -36,17 +39,27 @@ namespace mRemoteNG.Config.Connections.Multiuser
 
         private void Load(object sender, ConnectionsUpdateAvailableEventArgs args)
         {
-            Runtime.ConnectionsService.LoadConnections(true, false, "");
-            args.Handled = true;
+            if (_disposed || !_enabled || _stoppedAfterFailure) return;
+            var service = Runtime.ConnectionsService;
+            args.Handled = service.ReloadSqlIfClean(() => !_disposed && _enabled && !_stoppedAfterFailure &&
+                service.UsingDatabase && ReferenceEquals(service.RemoteConnectionsSyncronizer, this));
         }
 
         public void Enable()
         {
-            _updateTimer.Start();
+            _enabled = true;
+            if (!_stoppedAfterFailure && !_disposed) _updateTimer.Start();
+        }
+
+        internal void SuspendAfterAuthenticationFailure()
+        {
+            _stoppedAfterFailure = true;
+            Disable();
         }
 
         public void Disable()
         {
+            _enabled = false;
             _updateTimer.Stop();
         }
 
@@ -61,7 +74,7 @@ namespace mRemoteNG.Config.Connections.Multiuser
         }
 
 
-        private void OnUpdateCheckStarted(object sender, EventArgs eventArgs)
+        private void OnUpdateCheckStarted(object? sender, EventArgs eventArgs)
         {
             _updateTimer.Stop();
             UpdateCheckStarted?.Invoke(sender, eventArgs);
@@ -69,7 +82,13 @@ namespace mRemoteNG.Config.Connections.Multiuser
 
         private void OnUpdateCheckFinished(object sender, ConnectionsUpdateCheckFinishedEventArgs eventArgs)
         {
-            _updateTimer.Start();
+            if (_disposed) return;
+            if (eventArgs.StopPolling)
+            {
+                _stoppedAfterFailure = true;
+                Runtime.ConnectionsService.PauseDatabaseWrites();
+            }
+            if (_enabled && !_stoppedAfterFailure && !_disposed) _updateTimer.Start();
             UpdateCheckFinished?.Invoke(sender, eventArgs);
         }
 
@@ -87,6 +106,8 @@ namespace mRemoteNG.Config.Connections.Multiuser
         private void Dispose(bool itIsSafeToAlsoFreeManagedObjects)
         {
             if (!itIsSafeToAlsoFreeManagedObjects) return;
+            _disposed = true;
+            _enabled = false;
             _updateTimer.Dispose();
             _updateChecker.Dispose();
         }

@@ -35,7 +35,7 @@ namespace mRemoteNG.UI.Window
 
         #region Form Stuff
 
-        private void Options_Load(object sender, EventArgs e)
+        private void Options_Load(object? sender, EventArgs e)
         {
             // On reopen of a previously initialized window, nothing to do —
             // FrmOptions is a child control and auto-shows with its parent
@@ -52,7 +52,7 @@ namespace mRemoteNG.UI.Window
             _isInitialized = true;
         }
 
-        private void Options_Shown(object sender, EventArgs e)
+        private void Options_Shown(object? sender, EventArgs e)
         {
             if (_isFontOverrideApplied)
                 return;
@@ -118,7 +118,7 @@ namespace mRemoteNG.UI.Window
         /// Calls DockHandler.Hide() directly — much faster than Close() because
         /// it skips the entire FormClosing event chain.
         /// </summary>
-        private void OnOptionsFormCloseRequested(object sender, EventArgs e)
+        private void OnOptionsFormCloseRequested(object? sender, EventArgs e)
         {
             DockHandler.Hide();
         }

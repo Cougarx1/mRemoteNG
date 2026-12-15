@@ -18,16 +18,16 @@ namespace mRemoteNG.UI.Controls
      */
     public class MrngIpTextBox : UserControl
     {
-        private Panel panel1;
-        public MrngTextBox Octet1;
-        public MrngTextBox Octet2;
-        public MrngTextBox Octet3;
-        public MrngTextBox Octet4;
-        private MrngLabel label1;
-        private MrngLabel label2;
-        private MrngLabel label3;
-        private ToolTip toolTip1;
-        private System.ComponentModel.Container components;
+        private Panel panel1 = null!;
+        public MrngTextBox Octet1 = null!;
+        public MrngTextBox Octet2 = null!;
+        public MrngTextBox Octet3 = null!;
+        public MrngTextBox Octet4 = null!;
+        private MrngLabel label1 = null!;
+        private MrngLabel label2 = null!;
+        private MrngLabel label3 = null!;
+        private ToolTip toolTip1 = null!;
+        private System.ComponentModel.Container components = null!;
 
         /* Sets and Gets the tooltiptext on toolTip1 */
         public string ToolTipText
@@ -46,6 +46,7 @@ namespace mRemoteNG.UI.Controls
         }
 
         /* Set or Get the string that represents the value in the box */
+        [System.Diagnostics.CodeAnalysis.AllowNull]
         public override string Text
         {
             get => (Octet1.Text ?? string.Empty) + @"." + (Octet2.Text ?? string.Empty) + @"." + (Octet3.Text ?? string.Empty) + @"." + (Octet4.Text ?? string.Empty);
@@ -69,25 +70,11 @@ namespace mRemoteNG.UI.Controls
             }
         }
 
-        /* Fix for CS8618: Initialize all non-nullable fields in the constructor to ensure they are not null. */
-
         public MrngIpTextBox()
         {
             // This call is required by the Windows.Forms Form Designer.
             InitializeComponent();
             SetTabSTopProperties();
-
-            // Initialize non-nullable fields to avoid CS8618 warnings
-            panel1 = new Panel();
-            Octet1 = new MrngTextBox();
-            Octet2 = new MrngTextBox();
-            Octet3 = new MrngTextBox();
-            Octet4 = new MrngTextBox();
-            label1 = new MrngLabel();
-            label2 = new MrngLabel();
-            label3 = new MrngLabel();
-            toolTip1 = new ToolTip();
-            components = new System.ComponentModel.Container();
         }
 
         private void SetTabSTopProperties()

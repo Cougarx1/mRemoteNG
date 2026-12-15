@@ -1,5 +1,7 @@
-﻿using System;
+using System;
 using System.Data;
+using System.Linq;
+using mRemoteNG.Tree.Root;
 using System.Data.Common;
 using System.Runtime.Versioning;
 using System.Threading;
@@ -28,12 +30,40 @@ namespace mRemoteNG.Config.Connections.Multiuser
         public bool IsUpdateAvailable()
         {
             RaiseUpdateCheckStartedEvent();
-            ConnectToSqlDb();
-            bool updateIsAvailable = DatabaseIsMoreUpToDateThanUs();
-            if (updateIsAvailable)
-                RaiseConnectionsUpdateAvailableEvent();
-            RaiseUpdateCheckFinishedEvent(updateIsAvailable);
-            return updateIsAvailable;
+            bool updateAvailable = false;
+            bool stop = false;
+            try
+            {
+                _dbConnector.Connect();
+                updateAvailable = DatabaseIsMoreUpToDateThanUs();
+                if (updateAvailable) RaiseConnectionsUpdateAvailableEvent();
+                return updateAvailable;
+            }
+            catch (Exception ex)
+            {
+                stop = IsAuthenticationFailure(ex);
+                string message = stop
+                    ? "SQL authentication failed. Check the database settings and apply them to resume."
+                    : "SQL refresh could not complete.";
+                Runtime.MessageCollector.AddMessage(MessageClass.WarningMsg, $"{message} {ex.Message}", !stop);
+                return false;
+            }
+            finally
+            {
+                UpdateCheckFinished?.Invoke(this, new ConnectionsUpdateCheckFinishedEventArgs
+                    { UpdateAvailable = updateAvailable, StopPolling = stop });
+            }
+        }
+
+        internal static bool IsAuthenticationFailure(Exception error)
+        {
+            for (Exception? e = error; e != null; e = e.InnerException)
+            {
+                if (e is Microsoft.Data.SqlClient.SqlException sql &&
+                    sql.Number is 18456 or 18452 or 4060) return true;
+                if (e is MySql.Data.MySqlClient.MySqlException mysql && mysql.Number == 1045) return true;
+            }
+            return false;
         }
 
         public void IsUpdateAvailableAsync()
@@ -43,20 +73,19 @@ namespace mRemoteNG.Config.Connections.Multiuser
             thread.Start();
         }
 
-        private void ConnectToSqlDb()
-        {
-            try
-            {
-                _dbConnector.Connect();
-            }
-            catch (Exception e)
-            {
-                Runtime.MessageCollector.AddMessage(MessageClass.WarningMsg, $"Unable to connect to SQL DB to check for updates.{Environment.NewLine}{e.Message}", true);
-            }
-        }
-
         private bool DatabaseIsMoreUpToDateThanUs()
         {
+            var root = Runtime.ConnectionsService.ConnectionTreeModel?.RootNodes.OfType<RootNodeInfo>().FirstOrDefault();
+            if (_dbConnector is MSSqlDatabaseConnector && root?.SqlRows != null)
+            {
+                // Timestamps in tblUpdate cannot distinguish writes within one second.
+                using var revision = _dbConnector.DbCommand("SELECT Revision FROM tblRoot");
+                try
+                {
+                    return root.SqlRows.NeedsRefresh || !Equals(revision.ExecuteScalar(), root.SqlRootStoredRevisionBaseline);
+                }
+                finally { _dbConnector.Disconnect(); }
+            }
             DateTime lastUpdateInDb = GetLastUpdateTimeFromDbResponse();
             bool amTheLastoneUpdated = CheckIfIAmTheLastOneUpdated(lastUpdateInDb);
             return (lastUpdateInDb > LastUpdateTime && !amTheLastoneUpdated);
@@ -101,12 +130,6 @@ namespace mRemoteNG.Config.Connections.Multiuser
         }
 
         public event UpdateCheckFinishedEventHandler UpdateCheckFinished;
-
-        private void RaiseUpdateCheckFinishedEvent(bool updateAvailable)
-        {
-            ConnectionsUpdateCheckFinishedEventArgs args = new() { UpdateAvailable = updateAvailable};
-            UpdateCheckFinished?.Invoke(this, args);
-        }
 
         public event ConnectionsUpdateAvailableEventHandler ConnectionsUpdateAvailable;
 

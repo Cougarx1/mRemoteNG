@@ -66,23 +66,9 @@ namespace mRemoteNG.Connection.Protocol
                     return false;
                 }
 
-                ExternalToolArgumentParser argParser = new(_externalTool.ConnectionInfo);
-                string parsedFileName = argParser.ParseArguments(_externalTool.FileName);
-                string parsedArguments = argParser.ParseArguments(_externalTool.Arguments);
-
-                // Validate the executable path to prevent command injection
-                PathValidator.ValidateExecutablePathOrThrow(parsedFileName, nameof(_externalTool.FileName));
-
                 _process = new Process
                 {
-                    StartInfo =
-                    {
-                        // Use UseShellExecute = false for better security
-                        // Only use true if we need runas for elevation (which IntegratedProgram doesn't use)
-                        UseShellExecute = false,
-                        FileName = parsedFileName,
-                        Arguments = parsedArguments
-                    },
+                    StartInfo = BuildStartInfo(_externalTool),
                     EnableRaisingEvents = true
                 };
 
@@ -142,7 +128,7 @@ namespace mRemoteNG.Connection.Protocol
             }
         }
 
-        protected override void Resize(object sender, EventArgs e)
+        protected override void Resize(object? sender, EventArgs e)
         {
             try
             {
@@ -202,7 +188,44 @@ namespace mRemoteNG.Connection.Protocol
 
         #region Private Methods
 
-        private void ProcessExited(object sender, EventArgs e)
+        internal static ProcessStartInfo BuildStartInfo(ExternalTool externalTool)
+        {
+            var literalParser = new ExternalToolArgumentParser(externalTool.ConnectionInfo,
+                escapeReplacements: false);
+            string parsedFileName = ExternalTool.ResolveExecutable(literalParser.ParseArguments(externalTool.FileName));
+            PathValidator.ValidateExecutablePathOrThrow(parsedFileName, nameof(externalTool.FileName));
+
+            var startInfo = new ProcessStartInfo
+            {
+                UseShellExecute = false,
+                FileName = parsedFileName
+            };
+
+            if (ExternalTool.IsCommandShell(parsedFileName))
+            {
+                // Shell syntax remains the explicitly configured template's contract.
+                // Validate and serialize each substitution in one pass, retaining
+                // legacy shell escaping and the explicit raw %! opt-out.
+                startInfo.Arguments = new ExternalToolArgumentParser(externalTool.ConnectionInfo,
+                    escapeReplacements: true, rejectShellMetacharacters: true)
+                    .ParseArguments(externalTool.Arguments);
+            }
+            else
+            {
+                // Parse configured Windows quoting before expanding values. Values
+                // are data in their selected operand, never additional argv syntax.
+                foreach (var operand in IntegratedArgumentTemplate.Parse(externalTool.Arguments))
+                {
+                    string value = literalParser.ParseArguments(operand.Text);
+                    if (value.Length != 0 || operand.PreserveEmpty)
+                        startInfo.ArgumentList.Add(value);
+                }
+            }
+
+            return startInfo;
+        }
+
+        private void ProcessExited(object? sender, EventArgs e)
         {
             Event_Closed(this);
         }

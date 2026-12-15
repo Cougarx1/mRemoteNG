@@ -6,6 +6,13 @@
 	/// </summary>
 	internal class SerializableConnectionInfoAllPropertiesOfType<TType>
 	{
+        public TType Color { get; set; }
+        public TType TabColor { get; set; }
+        public TType ConnectionFrameColor { get; set; }
+        public TType VaultOpenbaoMount { get; set; }
+        public TType VaultOpenbaoRole { get; set; }
+        public TType VaultOpenbaoSecretEngine { get; set; }
+        public TType UseRedirectionServerName { get; set; }
 		public TType Description { get; set; }
 		public TType Icon { get; set; }
 		public TType Panel { get; set; }

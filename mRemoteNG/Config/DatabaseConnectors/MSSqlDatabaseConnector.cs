@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using System.Data.Common;
 using Microsoft.Data.SqlClient;
 using System.Threading.Tasks;
@@ -16,6 +16,7 @@ namespace mRemoteNG.Config.DatabaseConnectors
         private readonly string _dbCatalog;
         private readonly string _dbUsername;
         private readonly string _dbPassword;
+        private readonly bool _trustServerCertificate;
 
         public DbConnection DbConnection()
         {
@@ -30,11 +31,15 @@ namespace mRemoteNG.Config.DatabaseConnectors
         public bool IsConnected => (_dbConnection.State == ConnectionState.Open);
 
         public MSSqlDatabaseConnector(string sqlServer, string catalog, string username, string password)
+            : this(sqlServer, catalog, username, password, false) { }
+
+        public MSSqlDatabaseConnector(string sqlServer, string catalog, string username, string password, bool trustServerCertificate)
         {
             _dbHost = sqlServer;
             _dbCatalog = catalog;
             _dbUsername = username;
             _dbPassword = password;
+            _trustServerCertificate = trustServerCertificate;
             Initialize();
         }
 
@@ -46,41 +51,33 @@ namespace mRemoteNG.Config.DatabaseConnectors
 
         private void BuildSqlConnectionString()
         {
-            if (_dbUsername != "")
-                BuildDbConnectionStringWithCustomCredentials();
-            else
-                BuildDbConnectionStringWithDefaultCredentials();
-        }
-
-        private void BuildDbConnectionStringWithCustomCredentials()
-        {
-            string[] hostParts = _dbHost.Split(new char[] { ':' }, 2);
-            string _dbPort = (hostParts.Length == 2) ? hostParts[1] : "1433";
-
-            _dbConnectionString = new SqlConnectionStringBuilder
+            var builder = new SqlConnectionStringBuilder
             {
                 ApplicationName = "mRemoteNG",
-                ApplicationIntent = ApplicationIntent.ReadOnly,
-                DataSource = $"{hostParts[0]},{_dbPort}",
+                DataSource = NormalizeServer(_dbHost),
                 InitialCatalog = _dbCatalog,
-                UserID = _dbUsername,
-                Password = _dbPassword,
-                IntegratedSecurity = false,
+                IntegratedSecurity = string.IsNullOrEmpty(_dbUsername),
                 Encrypt = true,
-                TrustServerCertificate = true,
-                ConnectTimeout = 30,
-                MultipleActiveResultSets = true
-            }.ToString();
+                TrustServerCertificate = _trustServerCertificate,
+                PacketSize = 4096
+            };
+            if (!builder.IntegratedSecurity)
+            {
+                builder.UserID = _dbUsername;
+                builder.Password = _dbPassword;
+            }
+            _dbConnectionString = builder.ConnectionString;
         }
 
-        private void BuildDbConnectionStringWithDefaultCredentials()
+        private static string NormalizeServer(string server)
         {
-            _dbConnectionString = new SqlConnectionStringBuilder
-            {
-                DataSource = _dbHost,
-                InitialCatalog = _dbCatalog,
-                IntegratedSecurity = true
-            }.ToString();
+            // Retain the legacy host:port shorthand. Leave named instances,
+            // protocol prefixes, IPv6 literals and native SqlClient syntax intact.
+            int colon = server.IndexOf(':');
+            if (colon > 0 && colon == server.LastIndexOf(':') &&
+                ushort.TryParse(server.Substring(colon + 1), out ushort port) && port > 0)
+                return server.Substring(0, colon) + "," + port;
+            return server;
         }
 
         public void Connect()

@@ -37,7 +37,7 @@ namespace mRemoteNG.Config.Serializers.CredentialSerializer
             DecryptAuthHeader(xdoc.Root, cryptoProvider, key);
             foreach (XElement credentialElement in xdoc.Descendants())
             {
-                XAttribute passwordAttribute = credentialElement.Attribute("Password");
+                XAttribute? passwordAttribute = credentialElement.Attribute("Password");
                 if (passwordAttribute == null) continue;
                 string decryptedPassword = cryptoProvider.Decrypt(passwordAttribute.Value, key);
                 passwordAttribute.SetValue(decryptedPassword);
@@ -48,7 +48,7 @@ namespace mRemoteNG.Config.Serializers.CredentialSerializer
 
         private void DecryptAuthHeader(XElement rootElement, ICryptographyProvider cryptographyProvider, SecureString key)
         {
-            XAttribute authAttribute = rootElement.Attribute("Auth");
+            XAttribute? authAttribute = rootElement.Attribute("Auth");
             if (authAttribute == null)
                 throw new EncryptionException("Could not find Auth header in the XML repository root element.");
             cryptographyProvider.Decrypt(authAttribute.Value, key);

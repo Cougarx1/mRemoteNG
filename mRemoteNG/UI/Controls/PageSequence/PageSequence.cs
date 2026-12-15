@@ -90,12 +90,12 @@ namespace mRemoteNG.UI.Controls.PageSequence
             page.PageReplacementRequested -= PageOnPageReplacementRequested;
         }
 
-        private void PageOnNext(object sender, EventArgs eventArgs)
+        private void PageOnNext(object? sender, EventArgs eventArgs)
         {
             NextPage();
         }
 
-        private void PageOnPrevious(object sender, EventArgs eventArgs)
+        private void PageOnPrevious(object? sender, EventArgs eventArgs)
         {
             PreviousPage();
         }

@@ -1,0 +1,2 @@
+# The hash-pinned PowerShell bootstrap must retain its exact UTF-8 LF bytes.
+mRemoteNG/Connection/Protocol/PowerShell/PowerShellCredentialBootstrap.ps1 -text

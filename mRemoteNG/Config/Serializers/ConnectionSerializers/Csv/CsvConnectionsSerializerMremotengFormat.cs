@@ -15,6 +15,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Csv
     [SupportedOSPlatform("windows")]
     public class CsvConnectionsSerializerMremotengFormat : ISerializer<ConnectionInfo, string>
     {
+        internal const string ExplicitAliasPortPreamble = "#mRemoteNG-OverrideAliasPort-v1";
         private readonly SaveFilter _saveFilter;
         private readonly ICredentialRepositoryList _credentialRepositoryList;
 
@@ -41,16 +42,37 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Csv
         public string Serialize(ConnectionInfo serializationTarget)
         {
             serializationTarget.ThrowIfNull(nameof(serializationTarget));
+            if (serializationTarget is not RootNodeInfo && serializationTarget.Inheritance.Port &&
+                serializationTarget.OverrideAliasPort && !serializationTarget.LocalOverrideAliasPort)
+                throw new InvalidOperationException(
+                    "A selected subtree inherits explicit SSH alias port intent from an omitted parent.");
             StringBuilder sb = new();
 
+            // Older readers ignore an unknown named column and would lose
+            // explicit :22 on their next save. A preamble makes those readers
+            // reject only exports that contain this new intent bit.
+            if (HasLocalAliasPortOverride(serializationTarget))
+            {
+                sb.Append(ExplicitAliasPortPreamble);
+                if (serializationTarget is RootNodeInfo root && root.LocalOverrideAliasPort)
+                    sb.Append(";root=true");
+                sb.AppendLine();
+            }
             WriteCsvHeader(sb);
             SerializeNodesRecursive(serializationTarget, sb);
             return sb.ToString();
         }
 
+        private static bool HasLocalAliasPortOverride(ConnectionInfo node)
+        {
+            if (node.LocalOverrideAliasPort) return true;
+            if (node is not ContainerInfo container) return false;
+            return container.Children.Any(HasLocalAliasPortOverride);
+        }
+
         private void WriteCsvHeader(StringBuilder sb)
         {
-            sb.Append("Name;Id;Parent;NodeType;Description;Icon;Panel;TabColor;ConnectionFrameColor;");
+            sb.Append("\"Name\";Id;Parent;NodeType;Description;Icon;Panel;Color;TabColor;ConnectionFrameColor;");
             if (_saveFilter.SaveUsername)
                 sb.Append("Username;");
             if (_saveFilter.SavePassword)
@@ -60,7 +82,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Csv
 
             sb.Append("Hostname;Port;VmId;Protocol;SSHTunnelConnectionName;OpeningCommand;SSHOptions;PuttySession;ConnectToConsole;UseCredSsp;UseRestrictedAdmin;UseRCG;UseRedirectionServerName;UseVmId;UseEnhancedMode;RenderingEngine;RDPAuthenticationLevel;" +
                       "LoadBalanceInfo;Colors;Resolution;AutomaticResize;DisplayWallpaper;DisplayThemes;EnableFontSmoothing;EnableDesktopComposition;DisableFullWindowDrag;DisableMenuAnimations;DisableCursorShadow;DisableCursorBlinking;" +
-                      "CacheBitmaps;RedirectDiskDrives;RedirectDiskDrivesCustomRedirectPorts;RedirectPrinters;RedirectClipboard;RedirectSmartCards;RedirectSound;RedirectKeys;" +
+                      "CacheBitmaps;RedirectDiskDrives;RedirectDiskDrivesCustom;RedirectPorts;RedirectPrinters;RedirectClipboard;RedirectSmartCards;RedirectSound;RedirectKeys;" +
                       "PreExtApp;PostExtApp;MacAddress;UserField;EnvironmentTags;ExtApp;Favorite;VNCCompression;VNCEncoding;VNCAuthMode;VNCProxyType;VNCProxyIP;" +
                       "VNCProxyPort;VNCProxyUsername;VNCProxyPassword;VNCColors;VNCSmartSizeMode;VNCViewOnly;RDGatewayUsageMethod;RDGatewayHostname;" +
                       "RDGatewayUseConnectionCredentials;RDGatewayUsername;RDGatewayPassword;RDGatewayDomain;RDGatewayExternalCredentialProvider;RDGatewayUserViaAPI;RedirectAudioCapture;RdpVersion;RDPStartProgram;RDPStartProgramWorkDir;UserViaAPI;EC2InstanceId;EC2Region;ExternalCredentialProvider;ExternalAddressProvider;");
@@ -75,13 +97,15 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Csv
                           "InheritEnvironmentTags;InheritFavorite;InheritExtApp;InheritVNCCompression;InheritVNCEncoding;InheritVNCAuthMode;InheritVNCProxyType;InheritVNCProxyIP;" +
                           "InheritVNCProxyPort;InheritVNCProxyUsername;InheritVNCProxyPassword;InheritVNCColors;InheritVNCSmartSizeMode;InheritVNCViewOnly;" +
                           "InheritRDGatewayUsageMethod;InheritRDGatewayHostname;InheritRDGatewayUseConnectionCredentials;InheritRDGatewayUsername;" +
-                          "InheritRDGatewayPassword;InheritRDGatewayDomain;InheritRDGatewayExternalCredentialProvider;InheritRDGatewayUserViaAPI;InheritRDPAlertIdleTimeout;InheritRDPMinutesToIdleTimeout;InheritSoundQuality;InheritUserViaAPI;" +
-                          "InheritRedirectAudioCapture;InheritRdpVersion;InheritExternalCredentialProvider");
+                          "InheritRDGatewayPassword;InheritRDGatewayDomain;InheritRDGatewayExternalCredentialProvider;InheritRDGatewayUserViaAPI;InheritRDPAlertIdleTimeout;InheritRDPMinutesToIdleTimeout;InheritSoundQuality;" +
+                          "InheritRedirectAudioCapture;InheritRdpVersion;InheritUserViaAPI;InheritExternalCredentialProvider;InheritColor;InheritRDGatewayAccessToken");
+
+            sb.Append(_saveFilter.SaveInheritance ? ";OverrideAliasPort" : "OverrideAliasPort");
         }
 
         private void SerializeNodesRecursive(ConnectionInfo node, StringBuilder sb)
         {
-            ContainerInfo nodeAsContainer = node as ContainerInfo;
+            ContainerInfo? nodeAsContainer = node as ContainerInfo;
             if (nodeAsContainer != null)
             {
                 foreach (ConnectionInfo child in nodeAsContainer.Children)
@@ -107,6 +131,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Csv
               .Append(FormatForCsv(con.Description))
               .Append(FormatForCsv(con.Icon))
               .Append(FormatForCsv(con.Panel))
+              .Append(FormatForCsv(con.Color))
               .Append(FormatForCsv(con.TabColor))
               .Append(FormatForCsv(con.ConnectionFrameColor));
 
@@ -115,7 +140,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Csv
 
             if (_saveFilter.SavePassword)
                 //sb.Append(con.Password?.ConvertToUnsecureString() + ";");
-                sb.Append(con.Password + ";");
+                sb.Append(FormatForCsv(con.Password));
 
             if (_saveFilter.SaveDomain)
                 sb.Append(FormatForCsv(con.Domain));
@@ -197,7 +222,10 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Csv
 
 
             if (!_saveFilter.SaveInheritance)
+            {
+                sb.Append(FormatForCsv(con.LocalOverrideAliasPort));
                 return;
+            }
 
             sb.Append(FormatForCsv(con.Inheritance.CacheBitmaps))
               .Append(FormatForCsv(con.Inheritance.Colors))
@@ -276,13 +304,18 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Csv
               .Append(FormatForCsv(con.Inheritance.RedirectAudioCapture))
               .Append(FormatForCsv(con.Inheritance.RdpVersion))
               .Append(FormatForCsv(con.Inheritance.UserViaAPI))
-              .Append(FormatForCsv(con.Inheritance.ExternalCredentialProvider));
+              .Append(FormatForCsv(con.Inheritance.ExternalCredentialProvider))
+              .Append(FormatForCsv(con.Inheritance.Color))
+              .Append(FormatForCsv(con.Inheritance.RDGatewayAccessToken))
+              .Append(FormatForCsv(con.LocalOverrideAliasPort));
         }
 
-        private string FormatForCsv(object value)
+        private static string FormatForCsv(object? value)
         {
-            string cleanedString = value.ToString().Replace(";", "");
-            return cleanedString + ";";
+            string text = value?.ToString() ?? "";
+            if (text.IndexOfAny(new[] { ';', '"', '\r', '\n' }) >= 0)
+                text = "\"" + text.Replace("\"", "\"\"") + "\"";
+            return text + ";";
         }
     }
 }

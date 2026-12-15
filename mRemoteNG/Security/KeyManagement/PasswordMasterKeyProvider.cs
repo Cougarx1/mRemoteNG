@@ -34,7 +34,7 @@ namespace mRemoteNG.Security.KeyManagement
         {
             IKeyProvider provider = _keyProviderFactory();
             Optional<SecureString> result = provider.GetKey();
-            SecureString key = result.Any() ? result.First() : null;
+            SecureString? key = result.Any() ? result.First() : null;
             return Task.FromResult(key);
         }
     }

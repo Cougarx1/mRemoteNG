@@ -12,17 +12,17 @@ namespace mRemoteNG.Tools
     [SupportedOSPlatform("windows")]
     internal class SecureTransfer : IDisposable
     {
-        private readonly string Host;
-        private readonly string User;
-        private readonly string Password;
+        private readonly string Host = string.Empty;
+        private readonly string User = string.Empty;
+        private readonly string Password = string.Empty;
         private readonly int Port;
         public readonly SSHTransferProtocol Protocol;
-        public string SrcFile;
-        public string DstFile;
-        public ScpClient ScpClt;
-        public SftpClient SftpClt;
-        public SftpUploadAsyncResult asyncResult;
-        public AsyncCallback asyncCallback;
+        public string SrcFile = string.Empty;
+        public string DstFile = string.Empty;
+        public ScpClient? ScpClt;
+        public SftpClient? SftpClt;
+        public SftpUploadAsyncResult? asyncResult;
+        public AsyncCallback? asyncCallback;
 
 
         public SecureTransfer()
@@ -55,11 +55,29 @@ namespace mRemoteNG.Tools
             DstFile = dest;
         }
 
+        public ScpPathQuoting PathQuoting { get; set; } = ScpPathQuoting.ShellQuote;
+
+        public enum ScpPathQuoting { ShellQuote, DoubleQuote, None }
+
+        internal ScpClient CreateScpClient()
+        {
+            // No automatic fallback: retrying with different quoting can change the
+            // destination or interpret a path as a shell command.
+            var transformation = PathQuoting switch
+            {
+                ScpPathQuoting.ShellQuote => RemotePathTransformation.ShellQuote,
+                ScpPathQuoting.DoubleQuote => RemotePathTransformation.DoubleQuote,
+                ScpPathQuoting.None => RemotePathTransformation.None,
+                _ => throw new ArgumentOutOfRangeException(nameof(PathQuoting))
+            };
+            return new ScpClient(Host, Port, User, Password, transformation);
+        }
+
         public void Connect()
         {
             if (Protocol == SSHTransferProtocol.SCP)
             {
-                ScpClt = new ScpClient(Host, Port, User, Password);
+                ScpClt = CreateScpClient();
                 ScpClt.Connect();
             }
 
@@ -74,12 +92,12 @@ namespace mRemoteNG.Tools
         {
             if (Protocol == SSHTransferProtocol.SCP)
             {
-                ScpClt.Disconnect();
+                ScpClt?.Disconnect();
             }
 
             if (Protocol == SSHTransferProtocol.SFTP)
             {
-                SftpClt.Disconnect();
+                SftpClt?.Disconnect();
             }
         }
 
@@ -88,7 +106,7 @@ namespace mRemoteNG.Tools
         {
             if (Protocol == SSHTransferProtocol.SCP)
             {
-                if (!ScpClt.IsConnected)
+                if (ScpClt is not { IsConnected: true })
                 {
                     Runtime.MessageCollector.AddMessage(Messages.MessageClass.ErrorMsg,
                         Language.SshTransferFailed + Environment.NewLine +
@@ -101,7 +119,7 @@ namespace mRemoteNG.Tools
 
             if (Protocol == SSHTransferProtocol.SFTP)
             {
-                if (!SftpClt.IsConnected)
+                if (SftpClt is not { IsConnected: true })
                 {
                     Runtime.MessageCollector.AddMessage(Messages.MessageClass.ErrorMsg,
                         Language.SshTransferFailed + Environment.NewLine +
@@ -127,12 +145,12 @@ namespace mRemoteNG.Tools
 
             if (Protocol == SSHTransferProtocol.SCP)
             {
-                ScpClt.Dispose();
+                ScpClt?.Dispose();
             }
 
             if (Protocol == SSHTransferProtocol.SFTP)
             {
-                SftpClt.Dispose();
+                SftpClt?.Dispose();
             }
         }
 

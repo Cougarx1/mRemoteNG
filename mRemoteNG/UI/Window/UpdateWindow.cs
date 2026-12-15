@@ -93,7 +93,7 @@ namespace mRemoteNG.UI.Window
 
         private void pbUpdateImage_Click(object sender, EventArgs e)
         {
-            Uri linkUri = pbUpdateImage.Tag as Uri;
+            Uri? linkUri = pbUpdateImage.Tag as Uri;
             if (linkUri == null || linkUri.IsFile || linkUri.IsUnc || linkUri.IsLoopback)
             {
                 return;
@@ -155,7 +155,7 @@ namespace mRemoteNG.UI.Window
                     lblStatus.ForeColor = Color.OrangeRed;
                     SetVisibilityOfUpdateControls(true);
 
-                    UpdateInfo updateInfo = _appUpdate.CurrentUpdateInfo;
+                    UpdateInfo? updateInfo = _appUpdate.CurrentUpdateInfo;
                     lblLatestVersion.Text = updateInfo.Version.ToString();
                     lblLatestVersionLabel.Visible = true;
                     lblLatestVersion.Visible = true;

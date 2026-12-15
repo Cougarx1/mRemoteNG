@@ -54,7 +54,7 @@ namespace mRemoteNG.UI.Controls
             ApplyLanguage();
         }
 
-        private void OnDisposed(object sender, EventArgs eventArgs)
+        private void OnDisposed(object? sender, EventArgs eventArgs)
         {
             _credentialRepositoryList.RepositoriesUpdated -= CredentialRepositoryListOnRepositoriesUpdated;
             _credentialRepositoryList.CredentialsUpdated -= CredentialRepositoryListOnCredentialsUpdated;
@@ -123,14 +123,14 @@ namespace mRemoteNG.UI.Controls
             return keyValuePair;
         }
 
-        private void CredentialRepositoryListOnRepositoriesUpdated(object sender,
+        private void CredentialRepositoryListOnRepositoriesUpdated(object? sender,
                                                                    CollectionUpdatedEventArgs<ICredentialRepository>
                                                                        arg)
         {
             SetObjectList();
         }
 
-        private void CredentialRepositoryListOnCredentialsUpdated(object sender,
+        private void CredentialRepositoryListOnCredentialsUpdated(object? sender,
                                                                   CollectionUpdatedEventArgs<ICredentialRecord>
                                                                       collectionUpdatedEventArgs)
         {
@@ -146,7 +146,7 @@ namespace mRemoteNG.UI.Controls
 
         public event EventHandler<CellClickEventArgs> CellClick;
 
-        private void RaiseCellClickEvent(object sender, CellClickEventArgs args)
+        private void RaiseCellClickEvent(object? sender, CellClickEventArgs args)
         {
             CellClick?.Invoke(sender, args);
         }

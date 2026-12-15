@@ -97,7 +97,7 @@ namespace mRemoteNG.Connection.Protocol.AnyDesk
             }
         }
 
-        protected override void Resize(object sender, EventArgs e)
+        protected override void Resize(object? sender, EventArgs e)
         {
             try
             {
@@ -184,7 +184,7 @@ namespace mRemoteNG.Connection.Protocol.AnyDesk
             }
 
             // Check if it's in PATH
-            string pathVariable = Environment.GetEnvironmentVariable("PATH");
+            string? pathVariable = Environment.GetEnvironmentVariable("PATH");
             if (pathVariable != null)
             {
                 var paths = pathVariable.Split(Path.PathSeparator);
@@ -379,7 +379,7 @@ namespace mRemoteNG.Connection.Protocol.AnyDesk
             {
                 // Find AnyDesk process by name
                 Process[] anydeskProcesses = Process.GetProcessesByName("AnyDesk");
-                Process processToKeep = null;
+                Process? processToKeep = null;
                 try
                 {
                     foreach (Process anydeskProcess in anydeskProcesses)
@@ -438,7 +438,7 @@ namespace mRemoteNG.Connection.Protocol.AnyDesk
             return false;
         }
 
-        private void ProcessExited(object sender, EventArgs e)
+        private void ProcessExited(object? sender, EventArgs e)
         {
             Event_Closed(this);
         }

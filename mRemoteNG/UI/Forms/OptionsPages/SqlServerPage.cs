@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using mRemoteNG.App;
 using mRemoteNG.Config.Connections.Multiuser;
 using mRemoteNG.Config.DatabaseConnectors;
@@ -25,6 +25,12 @@ namespace mRemoteNG.UI.Forms.OptionsPages
         public SqlServerPage()
         {
             InitializeComponent();
+            txtSQLServer.TextChanged += UpdateCertificateTrust;
+            foreach (Control input in new Control[] { txtSQLServer, txtSQLDatabaseName, txtSQLUsername, txtSQLPassword, txtSQLAuthType, txtSQLType })
+                input.TextChanged += PendingSettingsChanged;
+            chkTrustServerCertificate.CheckedChanged += PendingSettingsChanged;
+            chkUseSQLServer.CheckedChanged += PendingSettingsChanged;
+            txtSQLType.SelectedIndexChanged += UpdateCertificateTrust;
             ApplyTheme();
             PageIcon = Resources.ImageConverter.GetImageAsIcon(Properties.Resources.SQLDatabase_16x);
             _databaseConnectionTester = new DatabaseConnectionTester();
@@ -91,34 +97,100 @@ namespace mRemoteNG.UI.Forms.OptionsPages
         public override void LoadSettings()
         {
             chkUseSQLServer.Checked = Properties.OptionsDBsPage.Default.UseSQLServer;
-            txtSQLType.Text = Properties.OptionsDBsPage.Default.SQLServerType;
+            txtSQLType.SelectedIndex = Properties.OptionsDBsPage.Default.SQLServerType.StartsWith("mysql", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
             txtSQLServer.Text = Properties.OptionsDBsPage.Default.SQLHost;
-            txtSQLDatabaseName.Text = Properties.OptionsDBsPage.Default.SQLDatabaseName;
-            txtSQLUsername.Text = Properties.OptionsDBsPage.Default.SQLUser;
-            LegacyRijndaelCryptographyProvider cryptographyProvider = new();
-            txtSQLPassword.Text = cryptographyProvider.Decrypt(Properties.OptionsDBsPage.Default.SQLPass, Runtime.EncryptionKey);
+            txtSQLDatabaseName.Text = DatabaseNameOrDefault(Properties.OptionsDBsPage.Default.SQLDatabaseName);
+            string user = Properties.OptionsDBsPage.Default.SQLUser;
+            txtSQLAuthType.SelectedIndex = string.IsNullOrEmpty(user) && txtSQLType.SelectedIndex == 0 ? 0 : 1;
+            if (txtSQLAuthType.SelectedIndex == 1)
+                txtSQLUsername.Text = user;
+            txtSQLPassword.Text = txtSQLAuthType.SelectedIndex == 0 ? "" : SqlLoginSecret.Read(Properties.OptionsDBsPage.Default.SQLPass);
+            UpdateCertificateTrust(this, EventArgs.Empty);
             chkSQLReadOnly.Checked = Properties.OptionsDBsPage.Default.SQLReadOnly;
+            PendingSettingsChanged(this, EventArgs.Empty);
+        }
+
+        private int _settingsRevision;
+
+        internal static string DatabaseNameOrDefault(string? name) =>
+            string.IsNullOrWhiteSpace(name) ? "mRemoteNG" : name;
+
+        private void PendingSettingsChanged(object? sender, EventArgs e)
+        {
+            _settingsRevision++;
+            // The simple view is a read-only summary of the same pending values.
+            mrngTextBox2.Text = txtSQLServer.Text;
+            mrngTextBox1.Text = DatabaseNameOrDefault(txtSQLDatabaseName.Text);
+            mrngTextBox4.Text = txtSQLUsername.Text;
             lblTestConnectionResults.Text = "";
+            imgConnectionStatus.Image = null;
+        }
+
+        private string DatabaseType => txtSQLType.SelectedIndex == 1 ? "mysql" : "mssql";
+
+        private void UpdateCertificateTrust(object? sender, EventArgs e)
+        {
+            chkTrustServerCertificate.Enabled = DatabaseType == "mssql";
+            chkTrustServerCertificate.Checked = chkTrustServerCertificate.Enabled &&
+                DatabaseConnectorFactory.IsCertificateTrustedFor(txtSQLServer.Text);
+        }
+
+        internal (string Username, string Password) SelectedCredentials()
+        {
+            if (DatabaseType == "mssql" && txtSQLAuthType.SelectedIndex == 0)
+                return ("", "");
+            if (txtSQLAuthType.SelectedIndex != 1)
+                throw new InvalidOperationException("Select a supported database authentication method.");
+            if (string.IsNullOrWhiteSpace(txtSQLUsername.Text))
+                throw new InvalidOperationException("Enter a login name for SQL authentication.");
+            return (txtSQLUsername.Text, txtSQLPassword.Text);
         }
 
         public override void SaveSettings()
         {
             base.SaveSettings();
-            bool sqlServerWasPreviouslyEnabled = Properties.OptionsDBsPage.Default.UseSQLServer;
+            ApplyDatabaseSettings();
+        }
 
-            Properties.OptionsDBsPage.Default.UseSQLServer = chkUseSQLServer.Checked;
-            Properties.OptionsDBsPage.Default.SQLServerType = txtSQLType.Text;
-            Properties.OptionsDBsPage.Default.SQLHost = txtSQLServer.Text;
-            Properties.OptionsDBsPage.Default.SQLDatabaseName = txtSQLDatabaseName.Text;
-            Properties.OptionsDBsPage.Default.SQLUser = txtSQLUsername.Text;
-            LegacyRijndaelCryptographyProvider cryptographyProvider = new();
-            Properties.OptionsDBsPage.Default.SQLPass = cryptographyProvider.Encrypt(txtSQLPassword.Text, Runtime.EncryptionKey);
-            Properties.OptionsDBsPage.Default.SQLReadOnly = chkSQLReadOnly.Checked;
-
-            if (Properties.OptionsDBsPage.Default.UseSQLServer)
+        internal void ApplyDatabaseSettings()
+        {
+            var settings = Properties.OptionsDBsPage.Default;
+            bool wasEnabled = settings.UseSQLServer;
+            if ((wasEnabled || chkUseSQLServer.Checked) && Runtime.ConnectionsService.HasUnsavedChanges)
+                throw new InvalidOperationException("Save or export pending edits before changing the connection source.");
+            if (!chkUseSQLServer.Checked)
+            {
+                settings.UseSQLServer = false;
+                if (wasEnabled) DisableSql();
+                return;
+            }
+            // Keep the old destination and credentials paired with the old tree
+            // until the replacement database has been loaded successfully.
+            var previous = (settings.SQLServerType, settings.SQLHost, settings.SQLDatabaseName,
+                settings.SQLUser, settings.SQLPass, settings.SQLReadOnly, settings.SQLTrustedCertificateHost);
+            try
+            {
+                Runtime.ConnectionsService.PauseDatabaseWrites();
+                var credentials = SelectedCredentials();
+                settings.UseSQLServer = true;
+                settings.SQLServerType = DatabaseType;
+                settings.SQLHost = txtSQLServer.Text;
+                settings.SQLDatabaseName = DatabaseNameOrDefault(txtSQLDatabaseName.Text);
+                settings.SQLUser = credentials.Username;
+                settings.SQLPass = SqlLoginSecret.Write(credentials.Password);
+                settings.SQLReadOnly = chkSQLReadOnly.Checked;
+                settings.SQLTrustedCertificateHost = DatabaseType == "mssql" && chkTrustServerCertificate.Checked
+                    ? txtSQLServer.Text : string.Empty;
                 ReinitializeSqlUpdater();
-            else if (!Properties.OptionsDBsPage.Default.UseSQLServer && sqlServerWasPreviouslyEnabled)
-                DisableSql();
+                Runtime.ConnectionsService.ResumeDatabaseWrites();
+            }
+            catch (Exception ex)
+            {
+                settings.UseSQLServer = wasEnabled;
+                (settings.SQLServerType, settings.SQLHost, settings.SQLDatabaseName,
+                    settings.SQLUser, settings.SQLPass, settings.SQLReadOnly, settings.SQLTrustedCertificateHost) = previous;
+                throw new InvalidOperationException(Language.LoadFromSqlFailed + Environment.NewLine + ex.Message, ex);
+            }
         }
 
         public override void LoadRegistrySettings()
@@ -164,7 +236,10 @@ namespace mRemoteNG.UI.Forms.OptionsPages
                 DisableControl(txtSQLDatabaseName);
 
             if (pageRegSettingsInstance.SQLUser.IsSet)
+            {
                 DisableControl(txtSQLUsername);
+                DisableControl(txtSQLAuthType);
+            }
 
             if (pageRegSettingsInstance.SQLPassword.IsSet)
                 DisableControl(txtSQLPassword);
@@ -176,8 +251,21 @@ namespace mRemoteNG.UI.Forms.OptionsPages
         private static void ReinitializeSqlUpdater()
         {
             Runtime.ConnectionsService.RemoteConnectionsSyncronizer?.Dispose();
-            Runtime.ConnectionsService.RemoteConnectionsSyncronizer = new RemoteConnectionsSyncronizer(new SqlConnectionsUpdateChecker());
-            Runtime.ConnectionsService.LoadConnections(true, false, "");
+            Runtime.ConnectionsService.RemoteConnectionsSyncronizer = null!;
+            var next = new RemoteConnectionsSyncronizer(new SqlConnectionsUpdateChecker());
+            try
+            {
+                if (!Runtime.ConnectionsService.ReloadSqlIfClean(() => true))
+                    throw new InvalidOperationException("The tree changed during Apply. Review pending edits and try again.");
+                Runtime.ConnectionsService.RemoteConnectionsSyncronizer = next;
+                next.Enable();
+            }
+            catch
+            {
+                Runtime.ConnectionsService.RemoteConnectionsSyncronizer = null!;
+                next.Dispose();
+                throw;
+            }
         }
 
         private void DisableSql()
@@ -206,76 +294,66 @@ namespace mRemoteNG.UI.Forms.OptionsPages
 
         private void btnExpandOptions_Click(object sender, EventArgs e)
         {
-            if (btnExpandOptions.Text == "Advanced >>")
+            if (!tabCtrlSQL.Visible)
             {
                 btnExpandOptions.Text = "<< Simple";
                 tabCtrlSQL.Visible = true;
             }
             else
             {
-                btnExpandOptions.Text = "Advanced >>";
+                btnExpandOptions.Text = Language.AdvancedExpand;
                 tabCtrlSQL.Visible = false;
             }
         }
 
         private async void btnTestConnection_Click(object sender, EventArgs e)
         {
-            string type = txtSQLType.Text;
-            string server = txtSQLServer.Text;
-            string database = txtSQLDatabaseName.Text;
-            string username = txtSQLUsername.Text;
-            string password = txtSQLPassword.Text;
+            if (string.IsNullOrWhiteSpace(txtSQLServer.Text))
+            {
+                UpdateConnectionImage(false);
+                lblTestConnectionResults.Text = "Enter a server name under Advanced.";
+                return;
+            }
 
+            txtSQLDatabaseName.Text = DatabaseNameOrDefault(txtSQLDatabaseName.Text);
+            string username, password;
+            try { (username, password) = SelectedCredentials(); }
+            catch (InvalidOperationException ex)
+            {
+                UpdateConnectionImage(false);
+                lblTestConnectionResults.Text = ex.Message;
+                return;
+            }
+
+            int revision = _settingsRevision;
             lblTestConnectionResults.Text = Language.TestingConnection;
             imgConnectionStatus.Image = Properties.Resources.Loading_Spinner;
             btnTestConnection.Enabled = false;
-
-            // Replace the hardcoded connection string with the actual parameters
-            string connectionString = $"Data Source={server};Initial Catalog={database};User ID={username};Password={password}";
-            ConnectionTestResult connectionTestResult = await _databaseConnectionTester.TestConnectivity(type, server, database, username, password);
-
-            btnTestConnection.Enabled = true;
-
-            switch (connectionTestResult)
+            try
             {
-                case ConnectionTestResult.ConnectionSucceded:
-                    UpdateConnectionImage(true);
-                    lblTestConnectionResults.Text = Language.ConnectionSuccessful;
-                    break;
-                case ConnectionTestResult.ServerNotAccessible:
-                    UpdateConnectionImage(false);
-                    lblTestConnectionResults.Text =
-                        BuildTestFailedMessage(string.Format(Language.ServerNotAccessible, server));
-                    break;
-                case ConnectionTestResult.CredentialsRejected:
-                    UpdateConnectionImage(false);
-                    lblTestConnectionResults.Text =
-                        BuildTestFailedMessage(string.Format(Language.LoginFailedForUser, username));
-                    break;
-                case ConnectionTestResult.UnknownDatabase:
-                    UpdateConnectionImage(false);
-                    lblTestConnectionResults.Text =
-                        BuildTestFailedMessage(string.Format(Language.DatabaseNotAvailable, database));
-                    break;
-                case ConnectionTestResult.UnknownError:
-                    UpdateConnectionImage(false);
-                    lblTestConnectionResults.Text = BuildTestFailedMessage(Language.RdpErrorUnknown);
-                    break;
-                default:
-                    UpdateConnectionImage(false);
-                    lblTestConnectionResults.Text = BuildTestFailedMessage(Language.RdpErrorUnknown);
-                    break;
+                // Open just the requested catalog. Do not change the active source or settings.
+                var result = await _databaseConnectionTester.TestConnectivity(DatabaseType, txtSQLServer.Text,
+                    txtSQLDatabaseName.Text, username, password, chkTrustServerCertificate.Checked);
+                if (IsDisposed || Disposing || revision != _settingsRevision) return;
+                UpdateConnectionImage(result == ConnectionTestResult.ConnectionSucceded);
+                lblTestConnectionResults.Text = result switch
+                {
+                    ConnectionTestResult.ConnectionSucceded => Language.ConnectionSuccessful,
+                    ConnectionTestResult.ServerNotAccessible => string.Format(Language.ServerNotAccessible, txtSQLServer.Text),
+                    ConnectionTestResult.CredentialsRejected => "Login failed. Check the account and authentication method.",
+                    ConnectionTestResult.UnknownDatabase => string.Format(Language.DatabaseNotAvailable, txtSQLDatabaseName.Text),
+                    _ => "Connection failed. Check server, certificate and database settings."
+                };
+            }
+            finally
+            {
+                if (!IsDisposed && !Disposing) btnTestConnection.Enabled = true;
             }
         }
 
         private void UpdateConnectionImage(bool connectionSuccess)
         {
             imgConnectionStatus.Image = connectionSuccess ? Properties.Resources.Test_16x : Properties.Resources.LogError_16x;
-        }
-
-        private string BuildTestFailedMessage(string specificMessage)
-        {
-            return Language.ConnectionOpenFailed + Environment.NewLine + specificMessage;
         }
 
         private void txtSQLAuthType_SelectedIndexChanged(object sender, EventArgs e)
@@ -293,6 +371,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
                     lblSQLUsername.Enabled = false;
                     txtSQLUsername.Enabled = false;
                     txtSQLUsername.Text = System.Security.Principal.WindowsIdentity.GetCurrent().Name;
+                    txtSQLPassword.Clear();
                     lblSQLPassword.Visible = false;
                     txtSQLPassword.Visible = false;
                 }

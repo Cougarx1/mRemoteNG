@@ -81,7 +81,7 @@ namespace mRemoteNG.UI
                     return;
                 }
 
-                BaseWindow baseWindow = List[i] as BaseWindow;
+                BaseWindow? baseWindow = List[i] as BaseWindow;
                 if (baseWindow != null && !baseWindow.IsDisposed) continue;
                 List.RemoveAt(i);
                 CleanUp();

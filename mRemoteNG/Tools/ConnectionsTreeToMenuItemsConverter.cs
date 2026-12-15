@@ -55,7 +55,7 @@ namespace mRemoteNG.Tools
                 Tag = node
             };
 
-            ContainerInfo nodeAsContainer = node as ContainerInfo;
+            ContainerInfo? nodeAsContainer = node as ContainerInfo;
             if (nodeAsContainer != null)
             {
                 menuItem.Image = Properties.Resources.FolderClosed_16x;

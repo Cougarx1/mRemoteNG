@@ -231,8 +231,7 @@ namespace mRemoteNG.Security.KeyManagement
 
             try
             {
-                using Rfc2898DeriveBytes kdf = new(passwordBytes, salt, iterations, HashAlgorithmName.SHA256);
-                return kdf.GetBytes(32); // 256-bit key
+                return Rfc2898DeriveBytes.Pbkdf2(passwordBytes, salt, iterations, HashAlgorithmName.SHA256, 32);
             }
             finally
             {
@@ -246,7 +245,7 @@ namespace mRemoteNG.Security.KeyManagement
 
         private void SaveKeystore(KeystoreData keystore)
         {
-            string directory = Path.GetDirectoryName(_keystorePath);
+            string? directory = Path.GetDirectoryName(_keystorePath);
             if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
                 Directory.CreateDirectory(directory);
 

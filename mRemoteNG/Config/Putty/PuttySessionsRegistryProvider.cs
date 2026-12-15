@@ -24,7 +24,7 @@ namespace mRemoteNG.Config.Putty
 
         public override string[] GetSessionNames(bool raw = false)
         {
-            RegistryKey sessionsKey = Registry.CurrentUser.OpenSubKey(PuttySessionsKey);
+            RegistryKey? sessionsKey = Registry.CurrentUser.OpenSubKey(PuttySessionsKey);
             if (sessionsKey == null) return Array.Empty<string>();
 
             List<string> sessionNames = new();
@@ -47,8 +47,8 @@ namespace mRemoteNG.Config.Putty
             if (string.IsNullOrEmpty(sessionName))
                 return null;
 
-            RegistryKey sessionsKey = Registry.CurrentUser.OpenSubKey(PuttySessionsKey);
-            RegistryKey sessionKey = sessionsKey?.OpenSubKey(sessionName);
+            RegistryKey? sessionsKey = Registry.CurrentUser.OpenSubKey(PuttySessionsKey);
+            RegistryKey? sessionKey = sessionsKey?.OpenSubKey(sessionName);
             if (sessionKey == null) return null;
 
             sessionName = WebUtility.UrlDecode(sessionName.Replace("+", "%2B"));
@@ -62,7 +62,7 @@ namespace mRemoteNG.Config.Putty
             };
 
 
-            string protocol = string.IsNullOrEmpty(sessionKey.GetValue("Protocol")?.ToString())
+            string? protocol = string.IsNullOrEmpty(sessionKey.GetValue("Protocol")?.ToString())
                 ? "ssh"
                 : sessionKey.GetValue("Protocol").ToString();
 
@@ -110,7 +110,7 @@ namespace mRemoteNG.Config.Putty
             try
             {
                 string keyName = string.Join("\\", CurrentUserSid, PuttySessionsKey).Replace("\\", "\\\\");
-                RegistryKey sessionsKey = Registry.Users.OpenSubKey(keyName);
+                RegistryKey? sessionsKey = Registry.Users.OpenSubKey(keyName);
                 if (sessionsKey == null)
                 {
                     Registry.Users.CreateSubKey(keyName);

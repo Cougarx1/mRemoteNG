@@ -8,6 +8,9 @@
     <Setting Name="SQLServerType" Type="System.String" Scope="User">
       <Value Profile="(Default)">mssql</Value>
     </Setting>
+    <Setting Name="SQLTrustedCertificateHost" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
     <Setting Name="SQLHost" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>
@@ -15,7 +18,7 @@
       <Value Profile="(Default)">False</Value>
     </Setting>
     <Setting Name="SQLDatabaseName" Type="System.String" Scope="User">
-      <Value Profile="(Default)" />
+      <Value Profile="(Default)">mRemoteNG</Value>
     </Setting>
     <Setting Name="SQLUser" Type="System.String" Scope="User">
       <Value Profile="(Default)" />

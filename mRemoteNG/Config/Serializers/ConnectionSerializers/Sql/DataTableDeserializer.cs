@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -28,6 +28,8 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Sql
 
         public ConnectionTreeModel Deserialize(DataTable table)
         {
+            if (!table.Columns.Contains("OverrideAliasPort"))
+                throw new DataException("SQL connection schema is missing the alias-port choice.");
             List<ConnectionInfo> connectionList = CreateNodesFromTable(table);
             ConnectionTreeModel connectionTreeModel = CreateNodeHierarchy(connectionList, table);
             Runtime.ConnectionsService.IsConnectionsFileLoaded = true;
@@ -110,6 +112,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Sql
             //connectionInfo.Password = DecryptValue(pw ?? "").ConvertToSecureString();
             connectionInfo.Password = DecryptValue(pw ?? "");
             connectionInfo.Port = (int)dataRow["Port"];
+            connectionInfo.OverrideAliasPort = SqlAliasPortValue.Read(dataRow["OverrideAliasPort"]);
             connectionInfo.PostExtApp = (string)dataRow["PostExtApp"];
             connectionInfo.PreExtApp = (string)dataRow["PreExtApp"];
             connectionInfo.Protocol = (ProtocolType)Enum.Parse(typeof(ProtocolType), (string)dataRow["Protocol"]);
@@ -147,7 +150,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Sql
             connectionInfo.UseRCG = MiscTools.GetBooleanValue(dataRow["UseRCG"]);
             connectionInfo.UseRestrictedAdmin = MiscTools.GetBooleanValue(dataRow["UseRestrictedAdmin"]);
             connectionInfo.UserField = (string)dataRow["UserField"];
-            connectionInfo.EnvironmentTags = dataRow.Table.Columns.Contains("EnvironmentTags") ? (string)dataRow["EnvironmentTags"] : "";
+            connectionInfo.EnvironmentTags = dataRow.Table.Columns.Contains("EnvironmentTags") ? Convert.ToString(dataRow["EnvironmentTags"]) ?? "" : "";
             connectionInfo.Username = (string)dataRow["Username"];
             connectionInfo.UseVmId = MiscTools.GetBooleanValue(dataRow["UseVmId"]);
             connectionInfo.VmId = (string)dataRow["VmId"];

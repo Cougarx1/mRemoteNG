@@ -64,6 +64,126 @@ namespace mRemoteNGTests.Config.Serializers.ConnectionSerializers.Csv
             Assert.That(con1.Parent, Is.EqualTo(folder1));
         }
 
+        [Test]
+        public void ReadsOlderCsvWithoutOptionalColorColumns()
+        {
+            const string csv = "Name;Id;Parent;Hostname;Username;Port\r\n" +
+                               "Legacy;legacy-id;;legacy-host;legacy-user;3389";
+            var connection = _deserializer.Deserialize(csv).GetRecursiveChildList().Single();
+            Assert.That(connection.Name, Is.EqualTo("Legacy"));
+            Assert.That(connection.Hostname, Is.EqualTo("legacy-host"));
+            Assert.That(connection.Username, Is.EqualTo("legacy-user"));
+            Assert.That(connection.Port, Is.EqualTo(3389));
+            Assert.That(connection.Color, Is.Empty);
+            Assert.That(connection.TabColor, Is.Empty);
+        }
+
+        [Test]
+        public void LegacyPort22WithoutMarkerLeavesAliasPortChoiceOff()
+        {
+            const string csv = "Name;Id;Parent;Hostname;Protocol;Port\r\n" +
+                               "Legacy;legacy-id;;alias;Terminal;22";
+            var connection = _deserializer.Deserialize(csv).GetRecursiveChildList().Single();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(connection.Port, Is.EqualTo(22));
+                Assert.That(connection.OverrideAliasPort, Is.False);
+            });
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ExplicitPort22RoundTripsWithOptionalFinalColumn(bool omitInheritance)
+        {
+            var original = new ConnectionInfo
+            {
+                Name = "terminal",
+                Protocol = ProtocolType.Terminal,
+                Port = 22,
+                OverrideAliasPort = true
+            };
+            var serializer = omitInheritance
+                ? new CsvConnectionsSerializerMremotengFormat(
+                    new SaveFilter(true), Substitute.For<ICredentialRepositoryList>())
+                : _serializer;
+
+            var csv = serializer.Serialize(original);
+            var restored = _deserializer.Deserialize(csv).GetRecursiveChildList().Single();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(csv.Split('\n')[0].TrimEnd('\r'),
+                    Is.EqualTo(CsvConnectionsSerializerMremotengFormat.ExplicitAliasPortPreamble));
+                Assert.That(csv.Split('\n')[1].TrimEnd('\r').Split(';').Last(), Is.EqualTo("OverrideAliasPort"));
+                Assert.That(restored.Port, Is.EqualTo(22));
+                Assert.That(restored.OverrideAliasPort, Is.True);
+            });
+        }
+
+        [Test]
+        public void LegacyCompatibleExportHasNoVersionPreamble()
+        {
+            var connection = new ConnectionInfo
+            {
+                Name = "terminal",
+                Protocol = ProtocolType.Terminal,
+                Port = 22,
+                OverrideAliasPort = false
+            };
+            string csv = _serializer.Serialize(connection);
+            Assert.That(csv.StartsWith("\"Name\";"), Is.True);
+            Assert.That(_deserializer.Deserialize(csv).GetRecursiveChildList().Single().OverrideAliasPort, Is.False);
+        }
+
+        [Test]
+        public void RootAliasPortChoiceRoundTripsInVersionedExport()
+        {
+            var root = new mRemoteNG.Tree.Root.RootNodeInfo(mRemoteNG.Tree.Root.RootNodeType.Connection)
+            {
+                OverrideAliasPort = true
+            };
+            root.AddChild(new ConnectionInfo { Name = "terminal", Protocol = ProtocolType.Terminal, Port = 22 });
+
+            string csv = _serializer.Serialize(root);
+            var restoredRoot = _deserializer.Deserialize(csv).RootNodes.Single();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(csv.Split('\n')[0].TrimEnd('\r'),
+                    Is.EqualTo(CsvConnectionsSerializerMremotengFormat.ExplicitAliasPortPreamble + ";root=true"));
+                Assert.That(restoredRoot.OverrideAliasPort, Is.True);
+            });
+        }
+
+        [Test]
+        public void SelectedChildCannotDropInheritedAliasPortIntentFromOmittedParent()
+        {
+            var parent = new mRemoteNG.Container.ContainerInfo { OverrideAliasPort = true, Port = 22 };
+            var child = new ConnectionInfo { Name = "terminal", Protocol = ProtocolType.Terminal, Port = 22 };
+            parent.AddChild(child);
+            child.Inheritance.Port = true;
+
+            Assert.That(child.OverrideAliasPort, Is.True);
+            Assert.Throws<System.InvalidOperationException>(() => _serializer.Serialize(child));
+        }
+
+        [Test]
+        public void MixedInheritanceFlagsRemainInTheirOwnColumns()
+        {
+            var original = GetTestConnection();
+            original.Inheritance.TurnOffInheritanceCompletely();
+            original.Inheritance.UserViaAPI = true;
+            original.Inheritance.RdpVersion = true;
+            original.Inheritance.RedirectAudioCapture = false;
+            var connection = _deserializer.Deserialize(_serializer.Serialize(original))
+                .GetRecursiveChildList().Single();
+            connection.RemoveParent();
+            Assert.That(connection.Inheritance.UserViaAPI, Is.True);
+            Assert.That(connection.Inheritance.RdpVersion, Is.True);
+            Assert.That(connection.Inheritance.RedirectAudioCapture, Is.False);
+        }
+
         private static ConnectionInfo GetTestConnection()
         {
             return new ConnectionInfo
@@ -72,6 +192,9 @@ namespace mRemoteNGTests.Config.Serializers.ConnectionSerializers.Csv
                 Description = "SomeDescription",
                 Icon = "SomeIcon",
                 Panel = "SomePanel",
+                Color = "#123456",
+                TabColor = "#654321",
+                ConnectionFrameColor = ConnectionFrameColor.Purple,
                 Username = "SomeUsername",
                 //Password = "SomePassword".ConvertToSecureString(),
                 Password = "SomePassword",
@@ -136,7 +259,7 @@ namespace mRemoteNGTests.Config.Serializers.ConnectionSerializers.Csv
                 VNCViewOnly = true,
                 RDGatewayUsageMethod = RDGatewayUsageMethod.Detect,
                 RDGatewayUseConnectionCredentials = RDGatewayUseConnectionCredentials.SmartCard,
-                UserViaAPI = "",
+                UserViaAPI = "456",
                 EC2InstanceId = "",
                 EC2Region = "eu-central-1",
                 ExternalAddressProvider = ExternalAddressProvider.None,
@@ -202,4 +325,5 @@ namespace mRemoteNGTests.Config.Serializers.ConnectionSerializers.Csv
             }
         }
     }
+
 }

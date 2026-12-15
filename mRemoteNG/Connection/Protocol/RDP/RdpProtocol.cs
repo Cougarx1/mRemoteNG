@@ -809,7 +809,7 @@ namespace mRemoteNG.Connection.Protocol.RDP
                 _rdpClient.AdvancedSettings2.RedirectDrives = true;
             else if (RDPDiskDrives.Custom == connectionInfo.RedirectDiskDrives)
             {
-                IMsRdpClientNonScriptable5 rdpNS5 = (IMsRdpClientNonScriptable5)((AxHost)Control).GetOcx();
+                IMsRdpClientNonScriptable5? rdpNS5 = (IMsRdpClientNonScriptable5?)((AxHost)Control).GetOcx();
                 for (uint i = 0; i < rdpNS5.DriveCollection.DriveCount; i++)
                 {
                     IMsRdpDrive drive = rdpNS5.DriveCollection.DriveByIndex[i];
@@ -819,7 +819,7 @@ namespace mRemoteNG.Connection.Protocol.RDP
             else
             {
                 // Local Drives
-                IMsRdpClientNonScriptable5 rdpNS5 = (IMsRdpClientNonScriptable5)((AxHost)Control).GetOcx();
+                IMsRdpClientNonScriptable5? rdpNS5 = (IMsRdpClientNonScriptable5?)((AxHost)Control).GetOcx();
                 for (uint i = 0; i < rdpNS5.DriveCollection.DriveCount; i++)
                 {
                     IMsRdpDrive drive = rdpNS5.DriveCollection.DriveByIndex[i];
@@ -991,7 +991,7 @@ namespace mRemoteNG.Connection.Protocol.RDP
             _leaveFullscreenEvent?.Invoke(this, EventArgs.Empty);
         }
 
-        private void RdpClient_GotFocus(object sender, EventArgs e)
+        private void RdpClient_GotFocus(object? sender, EventArgs e)
         {
             ((ConnectionTab)Control.Parent.Parent).Focus();
         }
@@ -1025,7 +1025,7 @@ namespace mRemoteNG.Connection.Protocol.RDP
         
         #region Reconnect Stuff
 
-        private void tmrReconnect_Elapsed(object sender, ElapsedEventArgs e)
+        private void tmrReconnect_Elapsed(object? sender, ElapsedEventArgs e)
         {
             try
             {

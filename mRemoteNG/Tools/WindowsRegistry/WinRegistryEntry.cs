@@ -312,7 +312,7 @@ namespace mRemoteNG.Tools.WindowsRegistry
         /// <param name="allowedValues">The array of allowed integer values.</param>
         public WinRegistryEntry<T> SetValidation(int[] allowedValues)
         {
-            T[] mappedValues = allowedValues?.Select(value => (T)(object)value).ToArray();
+            T[]? mappedValues = allowedValues?.Select(value => (T)(object)value).ToArray();
             return SetValidation(mappedValues);
         }
 
@@ -322,7 +322,7 @@ namespace mRemoteNG.Tools.WindowsRegistry
         /// <param name="allowedValues">The array of allowed integer values.</param>
         public WinRegistryEntry<T> SetValidation(long[] allowedValues)
         {
-            T[] mappedValues = allowedValues?.Select(value => (T)(object)value).ToArray();
+            T[]? mappedValues = allowedValues?.Select(value => (T)(object)value).ToArray();
             return SetValidation(mappedValues);
         }
 
@@ -451,8 +451,8 @@ namespace mRemoteNG.Tools.WindowsRegistry
             if (!IsReadable())
                 throw new InvalidOperationException("Unable to read registry key. Hive, path, and name are required.");
 
-            string rawValue = null;
-            string name = string.IsNullOrEmpty(Name) ? null : Name;
+            string? rawValue = null;
+            string? name = string.IsNullOrEmpty(Name) ? null : Name;
 
             try
             {
@@ -500,7 +500,7 @@ namespace mRemoteNG.Tools.WindowsRegistry
             if (!IsWritable())
                 throw new InvalidOperationException("Unable to write registry key. Hive, path, name, value kind, and value are required.");
 
-            string name = string.IsNullOrEmpty(Name) ? null : Name;
+            string? name = string.IsNullOrEmpty(Name) ? null : Name;
             RegistryValueKind valueKind = string.IsNullOrEmpty(Name) ? RegistryValueKind.String : ValueKind;
 
             string value;
@@ -695,7 +695,7 @@ namespace mRemoteNG.Tools.WindowsRegistry
         {
             if (AllowedValues != null)
             {
-                T matchedValue = AllowedValues.FirstOrDefault(v => v.ToString().Equals(value.ToString(), StringComparison.OrdinalIgnoreCase));
+                T? matchedValue = AllowedValues.FirstOrDefault(v => v.ToString().Equals(value.ToString(), StringComparison.OrdinalIgnoreCase));
 
                 if (matchedValue != null)
                     // Correct the Value to ensure the correct spelling and avoid user typing mistakes
@@ -862,7 +862,7 @@ namespace mRemoteNG.Tools.WindowsRegistry
         /// <returns>True if the integer value is valid; otherwise, false.</returns>
         private bool ValidateInt32()
         {
-            int value = (int)(object)Value;
+            int? value = (int?)(object)Value;
 
             if (AllowedValues != null)
                 return AllowedValues.Contains(Value);
@@ -891,7 +891,7 @@ namespace mRemoteNG.Tools.WindowsRegistry
         /// <returns>True if the long integer value is valid; otherwise, false.</returns>
         private bool ValidateInt64()
         {
-            long value = (long)(object)Value;
+            long? value = (long?)(object)Value;
 
             if (AllowedValues != null)
                 return AllowedValues.Contains(Value);

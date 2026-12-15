@@ -15,7 +15,7 @@ namespace mRemoteNG.Config.Serializers.CredentialSerializer
         {
             if (string.IsNullOrEmpty(xml)) return new ICredentialRecord[0];
             XDocument xdoc = XDocument.Parse(xml);
-            XElement rootElement = xdoc.Root;
+            XElement? rootElement = xdoc.Root;
             ValidateSchemaVersion(rootElement);
 
             IEnumerable<CredentialRecord> credentials = from element in xdoc.Descendants("Credential")
@@ -32,7 +32,7 @@ namespace mRemoteNG.Config.Serializers.CredentialSerializer
 
         private void ValidateSchemaVersion(XElement rootElement)
         {
-            string docSchemaVersion = rootElement?.Attribute("SchemaVersion")?.Value;
+            string? docSchemaVersion = rootElement?.Attribute("SchemaVersion")?.Value;
             if (docSchemaVersion != SchemaVersion)
                 throw new Exception($"The schema version of this document is not supported by this class. Document Version: {docSchemaVersion} Supported Version: {SchemaVersion}");
         }

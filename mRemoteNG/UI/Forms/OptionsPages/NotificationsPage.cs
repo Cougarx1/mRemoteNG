@@ -297,7 +297,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
         private void buttonSelectLogPath_Click(object sender, System.EventArgs e)
         {
             string currentFile = textBoxLogPath.Text;
-            string currentDirectory = Path.GetDirectoryName(currentFile);
+            string? currentDirectory = Path.GetDirectoryName(currentFile);
             saveFileDialogLogging.Title = Language.ChooseLogPath;
             saveFileDialogLogging.Filter = @"Log file|*.log";
             saveFileDialogLogging.InitialDirectory = currentDirectory;

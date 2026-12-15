@@ -212,7 +212,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
         /// </summary>
         /// <param name="sender">Event source.</param>
         /// <param name="e">Event data.</param>
-        private void ClipboardClearTimer_Tick(object sender, EventArgs e)
+        private void ClipboardClearTimer_Tick(object? sender, EventArgs e)
         {
             if (countdownSeconds > 0)
             {

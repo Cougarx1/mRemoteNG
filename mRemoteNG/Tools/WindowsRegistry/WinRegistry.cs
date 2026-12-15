@@ -215,7 +215,7 @@ namespace mRemoteNG.Tools.WindowsRegistry
             ThrowIfHiveInvalid(Hive);
             ThrowIfPathInvalid(Path);
 
-            string name = string.IsNullOrEmpty(Name) ? null : Name;
+            string? name = string.IsNullOrEmpty(Name) ? null : Name;
             RegistryValueKind valueKind = string.IsNullOrEmpty(Name) ? RegistryValueKind.String : ValueKind;
 
             ThrowIfValueKindInvalid(valueKind);
@@ -290,7 +290,7 @@ namespace mRemoteNG.Tools.WindowsRegistry
             try
             {
                 using RegistryKey baseKey = RegistryKey.OpenBaseKey(Hive, RegistryView.Default);
-                using RegistryKey key = baseKey.OpenSubKey(Path, true);
+                using RegistryKey? key = baseKey.OpenSubKey(Path, true);
                 key?.DeleteValue(Name, true);
             }
             catch (SecurityException ex)

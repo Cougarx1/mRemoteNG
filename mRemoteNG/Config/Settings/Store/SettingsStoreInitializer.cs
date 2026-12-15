@@ -67,7 +67,7 @@ namespace mRemoteNG.Config.Settings.Store
         private async Task<SqliteSettingsStore> FirstRunSetupAsync(KeystoreManager keystoreManager)
         {
             // Find a provider that can give us a new password
-            IMasterKeyProvider passwordProvider = _keyProviders.FirstOrDefault(p => p.ProviderId == "password" && p.IsAvailable);
+            IMasterKeyProvider? passwordProvider = _keyProviders.FirstOrDefault(p => p.ProviderId == "password" && p.IsAvailable);
             if (passwordProvider is null)
                 return null;
 
@@ -76,7 +76,7 @@ namespace mRemoteNG.Config.Settings.Store
                 return null;
 
             // Ensure directory exists
-            string directory = Path.GetDirectoryName(_settingsDbPath);
+            string? directory = Path.GetDirectoryName(_settingsDbPath);
             if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
                 Directory.CreateDirectory(directory);
 
@@ -84,7 +84,7 @@ namespace mRemoteNG.Config.Settings.Store
             string dekHex = keystoreManager.CreateKeystore(masterPassword);
 
             // Optionally store with DPAPI for "remember me"
-            DpapiMasterKeyProvider dpapiProvider = _keyProviders.OfType<DpapiMasterKeyProvider>().FirstOrDefault();
+            DpapiMasterKeyProvider? dpapiProvider = _keyProviders.OfType<DpapiMasterKeyProvider>().FirstOrDefault();
             if (dpapiProvider is not null)
             {
                 dpapiProvider.StoreKey(masterPassword);

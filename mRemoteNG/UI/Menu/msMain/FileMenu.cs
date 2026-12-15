@@ -6,6 +6,7 @@ using mRemoteNG.Properties;
 using mRemoteNG.Security;
 using mRemoteNG.UI.Forms;
 using mRemoteNG.UI.Window;
+using mRemoteNG.UI.TaskDialog;
 using mRemoteNG.Resources.Language;
 using System.Runtime.Versioning;
 
@@ -30,6 +31,10 @@ namespace mRemoteNG.UI.Menu
             Initialize();
         }
 
+        [System.Diagnostics.CodeAnalysis.MemberNotNull(
+            nameof(_mMenFileNew), nameof(_mMenFileLoad), nameof(_mMenFileSave),
+            nameof(_mMenFileSaveAs), nameof(_mMenFileSep2), nameof(_mMenFileSep1),
+            nameof(_mMenFileExit), nameof(_mMenToolsOptions))]
         private void Initialize()
         {
             _mMenFileNew = new ToolStripMenuItem();
@@ -135,7 +140,7 @@ namespace mRemoteNG.UI.Menu
 
         #region File
 
-        private void mMenFileNew_Click(object sender, EventArgs e)
+        private void mMenFileNew_Click(object? sender, EventArgs e)
         {
             using (SaveFileDialog saveFileDialog = DialogFactory.ConnectionsSaveAsDialog())
             {
@@ -144,12 +149,27 @@ namespace mRemoteNG.UI.Menu
                     return;
                 }
 
-                Runtime.ConnectionsService.NewConnectionsFile(saveFileDialog.FileName);
+                if (!TryBeginSourceChange())
+                    return;
+                try
+                {
+                    if (!ConfirmCurrentSourceBeforeReplacement())
+                        return;
+                    Runtime.ConnectionsService.NewConnectionsFile(saveFileDialog.FileName);
+                }
+                finally
+                {
+                    Runtime.ConnectionsService.CancelExitPreparation();
+                }
             }
         }
 
-        private void mMenFileLoad_Click(object sender, EventArgs e)
+        private void mMenFileLoad_Click(object? sender, EventArgs e)
         {
+            if (!TryBeginSourceChange())
+                return;
+            try
+            {
             if (Runtime.ConnectionsService.IsConnectionsFileLoaded)
             {
                 DialogResult msgBoxResult = MessageBox.Show(Language.SaveConnectionsFileBeforeOpeningAnother,
@@ -158,7 +178,8 @@ namespace mRemoteNG.UI.Menu
                 switch (msgBoxResult)
                 {
                     case DialogResult.Yes:
-                        Runtime.ConnectionsService.SaveConnections();
+                        if (!Runtime.ConnectionsService.SaveConnections())
+                            return;
                         break;
                     case DialogResult.Cancel:
                         return;
@@ -166,14 +187,19 @@ namespace mRemoteNG.UI.Menu
             }
 
             Runtime.LoadConnections(true);
+            }
+            finally
+            {
+                Runtime.ConnectionsService.CancelExitPreparation();
+            }
         }
 
-        private void mMenFileSave_Click(object sender, EventArgs e)
+        private void mMenFileSave_Click(object? sender, EventArgs e)
         {
             Runtime.ConnectionsService.SaveConnectionsAsync();
         }
 
-        private void mMenFileSaveAs_Click(object sender, EventArgs e)
+        private void mMenFileSaveAs_Click(object? sender, EventArgs e)
         {
             using (SaveFileDialog saveFileDialog = DialogFactory.ConnectionsSaveAsDialog())
             {
@@ -182,26 +208,68 @@ namespace mRemoteNG.UI.Menu
 
                 string newFileName = saveFileDialog.FileName;
 
-                Runtime.ConnectionsService.SaveConnections(Runtime.ConnectionsService.ConnectionTreeModel, false, new SaveFilter(), newFileName);
+                if (!TryBeginSourceChange())
+                    return;
+                try
+                {
+                    if (!Runtime.ConnectionsService.SaveConnections(Runtime.ConnectionsService.ConnectionTreeModel, false, new SaveFilter(), newFileName))
+                        return;
 
-                if (newFileName == Runtime.ConnectionsService.GetDefaultStartupConnectionFileName())
-                {
-                    Properties.OptionsBackupPage.Default.LoadConsFromCustomLocation = false;
+                    if (newFileName == Runtime.ConnectionsService.GetDefaultStartupConnectionFileName())
+                    {
+                        Properties.OptionsBackupPage.Default.LoadConsFromCustomLocation = false;
+                    }
+                    else
+                    {
+                        Properties.OptionsBackupPage.Default.LoadConsFromCustomLocation = true;
+                        Properties.OptionsBackupPage.Default.BackupLocation = newFileName;
+                    }
                 }
-                else
+                finally
                 {
-                    Properties.OptionsBackupPage.Default.LoadConsFromCustomLocation = true;
-                    Properties.OptionsBackupPage.Default.BackupLocation = newFileName;
+                    Runtime.ConnectionsService.CancelExitPreparation();
                 }
             }
         }
 
-        private void mMenFileExit_Click(object sender, EventArgs e)
+        private static bool TryBeginSourceChange()
+        {
+            if (Runtime.ConnectionsService.WaitForPendingSaves(TimeSpan.FromSeconds(15)))
+                return true;
+            Runtime.ConnectionsService.CancelExitPreparation();
+            MessageBox.Show(FrmMain.Default,
+                "A connection save is still in progress. Wait for it to finish before changing the connection source.",
+                Application.ProductName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
+        }
+
+        private static bool ConfirmCurrentSourceBeforeReplacement()
+        {
+            if (!Runtime.ConnectionsService.IsConnectionsFileLoaded ||
+                !Runtime.ConnectionsService.HasUnsavedChanges)
+                return true;
+
+            int choice = CTaskDialog.ShowCommandBox(FrmMain.Default,
+                Application.ProductName, "The current connection source has unsaved changes",
+                "Save them before creating a new connection file, stay in the current file, or explicitly discard them.",
+                "Stay in current file|Save current source|Discard changes and create new", true);
+            if (choice == 1)
+                return Runtime.ConnectionsService.SaveConnections();
+            if (choice != 2)
+                return false;
+
+            return CTaskDialog.ShowCommandBox(FrmMain.Default, Application.ProductName,
+                "Discard unsaved connection changes?",
+                "The edits in the current connection source will be lost when the new file is loaded.",
+                "Stay in current file|Discard and create new", true) == 1;
+        }
+
+        private void mMenFileExit_Click(object? sender, EventArgs e)
         {
             Shutdown.Quit();
         }
 
-        private void mMenToolsOptions_Click(object sender, EventArgs e)
+        private void mMenToolsOptions_Click(object? sender, EventArgs e)
         {
             AppWindows.Show(WindowType.Options);
         }

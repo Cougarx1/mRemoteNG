@@ -28,9 +28,9 @@ namespace mRemoteNG.Connection
         {
             InterfaceControl interfaceControl = FindConnectionContainer(connectionInfo);
             if (interfaceControl == null) return false;
-            ConnectionTab connT = (ConnectionTab)interfaceControl.FindForm();
+            ConnectionTab? connT = (ConnectionTab?)interfaceControl.FindForm();
             connT?.Focus();
-            ConnectionTab findForm = (ConnectionTab)interfaceControl.FindForm();
+            ConnectionTab? findForm = (ConnectionTab?)interfaceControl.FindForm();
             findForm?.Show(findForm.DockPanel);
             return true;
         }
@@ -102,13 +102,13 @@ namespace mRemoteNG.Connection
                 string connectionPanel = SetConnectionPanel(connectionInfo, force);
                 if (string.IsNullOrEmpty(connectionPanel)) return;
                 ConnectionWindow connectionForm = SetConnectionForm(conForm, connectionPanel);
-                Control connectionContainer = null;
+                Control? connectionContainer = null;
 
                 // Handle connection through SSH tunnel:
                 // in case of connection through SSH tunnel, connectionInfo gets cloned, so that modification of its name, hostname and port do not modify the original connection info
                 // connectionInfoOriginal points to the original connection info in either case, for where its needed later on.
                 ConnectionInfo connectionInfoOriginal = connectionInfo;
-                ConnectionInfo connectionInfoSshTunnel = null; // SSH tunnel connection info will be set if SSH tunnel connection is configured, can be found and connected.
+                ConnectionInfo? connectionInfoSshTunnel = null; // SSH tunnel connection info will be set if SSH tunnel connection is configured, can be found and connected.
                 if (!string.IsNullOrEmpty(connectionInfoOriginal.SSHTunnelConnectionName))
                 {
                     // Find the connection info specified as SSH tunnel in the connections tree
@@ -257,7 +257,7 @@ namespace mRemoteNG.Connection
         // recursively traverse the tree to find ConnectionInfo of a specific name
         private ConnectionInfo getSSHConnectionInfoByName(IEnumerable<ConnectionInfo> rootnodes, string SSHTunnelConnectionName)
         {
-            ConnectionInfo result = null;
+            ConnectionInfo? result = null;
             foreach (ConnectionInfo node in rootnodes)
             {
                 if (node is ContainerInfo container)
@@ -317,7 +317,7 @@ namespace mRemoteNG.Connection
 
         private ConnectionWindow SetConnectionForm(ConnectionWindow conForm, string connectionPanel)
         {
-            ConnectionWindow connectionForm = conForm ?? Runtime.WindowList.FromString(connectionPanel) as ConnectionWindow;
+            ConnectionWindow? connectionForm = conForm ?? Runtime.WindowList.FromString(connectionPanel) as ConnectionWindow;
 
             if (connectionForm == null)
                 // Don't show the panel immediately - it will be shown when first tab is added

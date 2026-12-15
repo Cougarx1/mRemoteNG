@@ -21,6 +21,8 @@ using mRemoteNG.Properties;
 using mRemoteNG.Tree;
 using mRemoteNG.Resources.Language;
 using mRemoteNG.Tree.Root;
+using mRemoteNG.Tools;
+using mRemoteNG.Tools.Attributes;
 using System.Runtime.Versioning;
 
 namespace mRemoteNG.Connection
@@ -30,6 +32,7 @@ namespace mRemoteNG.Connection
     public class ConnectionInfo : AbstractConnectionRecord, IHasParent, IInheritable
     {
         private ConnectionInfoInheritance _inheritance;
+        private bool _overrideAliasPort;
 
         #region Public Properties
 
@@ -55,6 +58,22 @@ namespace mRemoteNG.Connection
 
         [Browsable(false)]
         public bool PleaseConnect { get; set; }
+
+        [LocalizedAttributes.LocalizedCategory(nameof(Language.Connection), 2),
+         LocalizedAttributes.LocalizedDisplayName(nameof(Language.OverrideAliasPort)),
+         LocalizedAttributes.LocalizedDescription(nameof(Language.PropertyDescriptionOverrideAliasPort)),
+         TypeConverter(typeof(MiscTools.YesNoTypeConverter)),
+         AttributeUsedInProtocol(ProtocolType.Terminal)]
+        public bool OverrideAliasPort
+        {
+            get => ShouldThisPropertyBeInherited(nameof(Port))
+                ? Parent.OverrideAliasPort
+                : _overrideAliasPort;
+            set => SetField(ref _overrideAliasPort, value, nameof(OverrideAliasPort));
+        }
+
+        // Persist the local choice even when Port is currently inherited.
+        internal bool LocalOverrideAliasPort => _overrideAliasPort;
 
         #endregion
 
@@ -99,17 +118,18 @@ namespace mRemoteNG.Connection
         /// <param name="sourceConnectionInfo"></param>
         public void CopyFrom(ConnectionInfo sourceConnectionInfo)
         {
-            IEnumerable<PropertyInfo> properties = GetType().BaseType?.GetProperties().Where(prop => prop.CanRead && prop.CanWrite);
+            IEnumerable<PropertyInfo>? properties = GetType().BaseType?.GetProperties().Where(prop => prop.CanRead && prop.CanWrite);
             if (properties == null) return;
             foreach (PropertyInfo property in properties)
             {
                 if (property.Name == nameof(Parent)) continue;
-                object remotePropertyValue = property.GetValue(sourceConnectionInfo, null);
+                object? remotePropertyValue = property.GetValue(sourceConnectionInfo, null);
                 property.SetValue(this, remotePropertyValue, null);
             }
 
             ConnectionInfoInheritance clonedInheritance = sourceConnectionInfo.Inheritance.Clone(this);
             Inheritance = clonedInheritance;
+            OverrideAliasPort = sourceConnectionInfo._overrideAliasPort;
         }
 
         public virtual TreeNodeType GetTreeNodeType()
@@ -133,6 +153,7 @@ namespace mRemoteNG.Connection
         public void SetDefaultPort()
         {
             Port = GetDefaultPort();
+            OverrideAliasPort = false;
         }
 
         protected virtual IEnumerable<PropertyInfo> GetProperties(string[] excludedPropertyNames)
@@ -146,7 +167,7 @@ namespace mRemoteNG.Connection
         {
             string[] excludedProperties = new[]
             {
-                "Parent", "Name", "Hostname", "Port", "Inheritance", "OpenConnections",
+                "Parent", "Name", "Hostname", "Port", "OverrideAliasPort", "Inheritance", "OpenConnections",
                 "IsContainer", "IsDefault", "PositionID", "ConstantID", "TreeNode", "IsQuickConnect", "PleaseConnect"
             };
 
@@ -219,7 +240,7 @@ namespace mRemoteNG.Connection
         private bool IsInheritanceTurnedOnForThisProperty(string propertyName)
         {
             Type inheritType = Inheritance.GetType();
-            PropertyInfo inheritPropertyInfo = inheritType.GetProperty(propertyName);
+            PropertyInfo? inheritPropertyInfo = inheritType.GetProperty(propertyName);
             bool inheritPropertyValue = inheritPropertyInfo != null && Convert.ToBoolean(inheritPropertyInfo.GetValue(Inheritance, null));
             return inheritPropertyValue;
         }
@@ -229,7 +250,7 @@ namespace mRemoteNG.Connection
             try
             {
                 Type connectionInfoType = Parent.GetType();
-                PropertyInfo parentPropertyInfo = connectionInfoType.GetProperty(propertyName);
+                PropertyInfo? parentPropertyInfo = connectionInfoType.GetProperty(propertyName);
                 if (parentPropertyInfo == null)
                     throw new NullReferenceException(
                         $"Could not retrieve property data for property '{propertyName}' on parent node '{Parent?.Name}'"
@@ -298,14 +319,17 @@ namespace mRemoteNG.Connection
             Description = Settings.Default.ConDefaultDescription;
             Icon = Settings.Default.ConDefaultIcon;
             Panel = Language.General;
-            Color = string.Empty;
-            TabColor = string.Empty;
-            ConnectionFrameColor = ConnectionFrameColor.None;
+            Color = Settings.Default.ConDefaultColor;
+            TabColor = Settings.Default.ConDefaultTabColor;
+            ConnectionFrameColor = Enum.Parse<ConnectionFrameColor>(Settings.Default.ConDefaultConnectionFrameColor);
         }
 
         private void SetConnectionDefaults()
         {
             Hostname = string.Empty;
+            VaultOpenbaoMount = Settings.Default.ConDefaultVaultOpenbaoMount;
+            VaultOpenbaoRole = Settings.Default.ConDefaultVaultOpenbaoRole;
+            VaultOpenbaoSecretEngine = Enum.Parse<VaultOpenbaoSecretEngine>(Settings.Default.ConDefaultVaultOpenbaoSecretEngine);
             ExternalAddressProvider = (ExternalAddressProvider)Enum.Parse(typeof(ExternalAddressProvider), Settings.Default.ConDefaultExternalAddressProvider);
             EC2Region = Settings.Default.ConDefaultEC2Region;
             ExternalCredentialProvider = (ExternalCredentialProvider)Enum.Parse(typeof(ExternalCredentialProvider), Settings.Default.ConDefaultExternalCredentialProvider);
@@ -372,9 +396,7 @@ namespace mRemoteNG.Connection
         private void SetRedirectDefaults()
         {
             RedirectKeys = Settings.Default.ConDefaultRedirectKeys;
-            RedirectDiskDrives = Settings.Default.ConDefaultRedirectDiskDrives 
-                ? RDPDiskDrives.All 
-                : RDPDiskDrives.None;
+            RedirectDiskDrives = DefaultConnectionInfo.ParseDrives(Settings.Default.ConDefaultRedirectDiskDrives);
             RedirectDiskDrivesCustom = Settings.Default.ConDefaultRedirectDiskDrivesCustom;
             RedirectPrinters = Settings.Default.ConDefaultRedirectPrinters;
             RedirectClipboard = Settings.Default.ConDefaultRedirectClipboard;

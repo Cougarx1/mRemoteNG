@@ -12,9 +12,17 @@ namespace mRemoteNG.Messages
     [SupportedOSPlatform("windows")]
     public class MessageCollector : INotifyCollectionChanged
     {
+        private readonly object _messageGate = new();
         private readonly IList<IMessage> _messageList;
 
-        public IEnumerable<IMessage> Messages => _messageList;
+        public IEnumerable<IMessage> Messages
+        {
+            get
+            {
+                lock (_messageGate)
+                    return _messageList.ToArray();
+            }
+        }
 
         public MessageCollector()
         {
@@ -35,11 +43,14 @@ namespace mRemoteNG.Messages
         public void AddMessages(IEnumerable<IMessage> messages)
         {
             List<IMessage> newMessages = new();
-            foreach (IMessage message in messages)
+            lock (_messageGate)
             {
-                if (_messageList.Contains(message)) continue;
-                _messageList.Add(message);
-                newMessages.Add(message);
+                foreach (IMessage message in messages)
+                {
+                    if (_messageList.Contains(message)) continue;
+                    _messageList.Add(message);
+                    newMessages.Add(message);
+                }
             }
 
             if (newMessages.Any())
@@ -60,7 +71,8 @@ namespace mRemoteNG.Messages
 
         public void ClearMessages()
         {
-            _messageList.Clear();
+            lock (_messageGate)
+                _messageList.Clear();
         }
 
         public event NotifyCollectionChangedEventHandler? CollectionChanged;

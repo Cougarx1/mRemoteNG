@@ -17,7 +17,9 @@ namespace mRemoteNG.Config.Settings.Store
     {
         private readonly string _dbPath;
         private readonly string _connectionString;
-        private SqliteConnection _connection;
+        private SqliteConnection? _connection;
+        private SqliteConnection Connection => _connection
+            ?? throw new InvalidOperationException("Settings store has not been initialized. Call Initialize() first.");
         private bool _disposed;
 
         public bool IsInitialized { get; private set; }
@@ -32,7 +34,7 @@ namespace mRemoteNG.Config.Settings.Store
         /// When provided, SQLite encryption is used (requires SQLCipher bundle or compatible provider).
         /// Pass <c>null</c> for an unencrypted database.
         /// </param>
-        public SqliteSettingsStore(string dbPath, string dekHex = null)
+        public SqliteSettingsStore(string dbPath, string? dekHex = null)
         {
             _dbPath = dbPath ?? throw new ArgumentNullException(nameof(dbPath));
 
@@ -73,17 +75,17 @@ namespace mRemoteNG.Config.Settings.Store
             IsInitialized = true;
         }
 
-        public T Get<T>(string category, string key, T defaultValue = default)
+        public T? Get<T>(string category, string key, T? defaultValue = default)
         {
             EnsureReady();
 
             const string sql = "SELECT value FROM settings WHERE category = @category AND key = @key;";
-            using SqliteCommand cmd = _connection.CreateCommand();
+            using SqliteCommand cmd = Connection.CreateCommand();
             cmd.CommandText = sql;
             cmd.Parameters.AddWithValue("@category", category);
             cmd.Parameters.AddWithValue("@key", key);
 
-            object result = cmd.ExecuteScalar();
+            object? result = cmd.ExecuteScalar();
             if (result is null or DBNull)
                 return defaultValue;
 
@@ -94,7 +96,7 @@ namespace mRemoteNG.Config.Settings.Store
         {
             EnsureReady();
 
-            string serialized = SerializeValue(value);
+            string? serialized = SerializeValue(value);
 
             const string sql = """
                 INSERT INTO settings (category, key, value, value_type, updated_at)
@@ -105,7 +107,7 @@ namespace mRemoteNG.Config.Settings.Store
                     updated_at = excluded.updated_at;
                 """;
 
-            using SqliteCommand cmd = _connection.CreateCommand();
+            using SqliteCommand cmd = Connection.CreateCommand();
             cmd.CommandText = sql;
             cmd.Parameters.AddWithValue("@category", category);
             cmd.Parameters.AddWithValue("@key", key);
@@ -120,20 +122,20 @@ namespace mRemoteNG.Config.Settings.Store
             EnsureReady();
 
             const string sql = "DELETE FROM settings WHERE category = @category AND key = @key;";
-            using SqliteCommand cmd = _connection.CreateCommand();
+            using SqliteCommand cmd = Connection.CreateCommand();
             cmd.CommandText = sql;
             cmd.Parameters.AddWithValue("@category", category);
             cmd.Parameters.AddWithValue("@key", key);
             return cmd.ExecuteNonQuery() > 0;
         }
 
-        public IReadOnlyDictionary<string, string> GetAll(string category)
+        public IReadOnlyDictionary<string, string?> GetAll(string category)
         {
             EnsureReady();
 
-            Dictionary<string, string> results = new(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, string?> results = new(StringComparer.OrdinalIgnoreCase);
             const string sql = "SELECT key, value FROM settings WHERE category = @category;";
-            using SqliteCommand cmd = _connection.CreateCommand();
+            using SqliteCommand cmd = Connection.CreateCommand();
             cmd.CommandText = sql;
             cmd.Parameters.AddWithValue("@category", category);
 
@@ -152,7 +154,7 @@ namespace mRemoteNG.Config.Settings.Store
 
             List<string> categories = [];
             const string sql = "SELECT DISTINCT category FROM settings ORDER BY category;";
-            using SqliteCommand cmd = _connection.CreateCommand();
+            using SqliteCommand cmd = Connection.CreateCommand();
             cmd.CommandText = sql;
 
             using SqliteDataReader reader = cmd.ExecuteReader();
@@ -169,7 +171,7 @@ namespace mRemoteNG.Config.Settings.Store
             EnsureReady();
 
             const string sql = "SELECT COUNT(1) FROM settings WHERE category = @category AND key = @key;";
-            using SqliteCommand cmd = _connection.CreateCommand();
+            using SqliteCommand cmd = Connection.CreateCommand();
             cmd.CommandText = sql;
             cmd.Parameters.AddWithValue("@category", category);
             cmd.Parameters.AddWithValue("@key", key);
@@ -200,7 +202,7 @@ namespace mRemoteNG.Config.Settings.Store
                     ORDER BY category, key;
                     """;
 
-                using SqliteCommand cmd = _connection.CreateCommand();
+                using SqliteCommand cmd = Connection.CreateCommand();
                 cmd.CommandText = sql;
 
                 using SqliteDataReader reader = cmd.ExecuteReader();
@@ -216,7 +218,7 @@ namespace mRemoteNG.Config.Settings.Store
         /// <summary>
         /// Retrieves a specific option by its key.
         /// </summary>
-        public async Task<OptionInfo> GetOptionByKeyAsync(string key)
+        public async Task<OptionInfo?> GetOptionByKeyAsync(string key)
         {
             if (string.IsNullOrWhiteSpace(key))
                 throw new ArgumentException("Key cannot be null or whitespace.", nameof(key));
@@ -231,7 +233,7 @@ namespace mRemoteNG.Config.Settings.Store
                     WHERE key = @key;
                     """;
 
-                using SqliteCommand cmd = _connection.CreateCommand();
+                using SqliteCommand cmd = Connection.CreateCommand();
                 cmd.CommandText = sql;
                 cmd.Parameters.AddWithValue("@key", key);
 
@@ -248,7 +250,7 @@ namespace mRemoteNG.Config.Settings.Store
         /// <summary>
         /// Retrieves a specific option by its ID.
         /// </summary>
-        public async Task<OptionInfo> GetOptionByIdAsync(int id)
+        public async Task<OptionInfo?> GetOptionByIdAsync(int id)
         {
             if (id <= 0)
                 throw new ArgumentException("ID must be greater than 0.", nameof(id));
@@ -263,7 +265,7 @@ namespace mRemoteNG.Config.Settings.Store
                     WHERE id = @id;
                     """;
 
-                using SqliteCommand cmd = _connection.CreateCommand();
+                using SqliteCommand cmd = Connection.CreateCommand();
                 cmd.CommandText = sql;
                 cmd.Parameters.AddWithValue("@id", id);
 
@@ -297,7 +299,7 @@ namespace mRemoteNG.Config.Settings.Store
                     ORDER BY key;
                     """;
 
-                using SqliteCommand cmd = _connection.CreateCommand();
+                using SqliteCommand cmd = Connection.CreateCommand();
                 cmd.CommandText = sql;
                 cmd.Parameters.AddWithValue("@category", category);
 
@@ -337,7 +339,7 @@ namespace mRemoteNG.Config.Settings.Store
                     SELECT last_insert_rowid();
                     """;
 
-                using SqliteCommand cmd = _connection.CreateCommand();
+                using SqliteCommand cmd = Connection.CreateCommand();
                 cmd.CommandText = sql;
                 cmd.Parameters.AddWithValue("@key", option.Key);
                 cmd.Parameters.AddWithValue("@value", option.Value ?? (object)DBNull.Value);
@@ -347,7 +349,7 @@ namespace mRemoteNG.Config.Settings.Store
                 cmd.Parameters.AddWithValue("@created_at", DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
                 cmd.Parameters.AddWithValue("@modified_at", DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
 
-                long id = (long)cmd.ExecuteScalar();
+                long id = (long)(cmd.ExecuteScalar() ?? throw new InvalidOperationException("SQLite query returned no scalar value."));
                 option.Id = (int)id;
                 option.CreatedDate = DateTime.UtcNow;
                 option.ModifiedDate = DateTime.UtcNow;
@@ -380,7 +382,7 @@ namespace mRemoteNG.Config.Settings.Store
                     WHERE id = @id;
                     """;
 
-                using SqliteCommand cmd = _connection.CreateCommand();
+                using SqliteCommand cmd = Connection.CreateCommand();
                 cmd.CommandText = sql;
                 cmd.Parameters.AddWithValue("@id", option.Id);
                 cmd.Parameters.AddWithValue("@value", option.Value ?? (object)DBNull.Value);
@@ -413,7 +415,7 @@ namespace mRemoteNG.Config.Settings.Store
             {
                 const string sql = "DELETE FROM options WHERE id = @id;";
 
-                using SqliteCommand cmd = _connection.CreateCommand();
+                using SqliteCommand cmd = Connection.CreateCommand();
                 cmd.CommandText = sql;
                 cmd.Parameters.AddWithValue("@id", id);
 
@@ -435,7 +437,7 @@ namespace mRemoteNG.Config.Settings.Store
             {
                 const string sql = "DELETE FROM options WHERE key = @key;";
 
-                using SqliteCommand cmd = _connection.CreateCommand();
+                using SqliteCommand cmd = Connection.CreateCommand();
                 cmd.CommandText = sql;
                 cmd.Parameters.AddWithValue("@key", key);
 
@@ -457,11 +459,11 @@ namespace mRemoteNG.Config.Settings.Store
             {
                 const string sql = "SELECT COUNT(1) FROM options WHERE key = @key;";
 
-                using SqliteCommand cmd = _connection.CreateCommand();
+                using SqliteCommand cmd = Connection.CreateCommand();
                 cmd.CommandText = sql;
                 cmd.Parameters.AddWithValue("@key", key);
 
-                long count = (long)cmd.ExecuteScalar();
+                long count = (long)(cmd.ExecuteScalar() ?? throw new InvalidOperationException("SQLite query returned no scalar value."));
                 return count > 0;
             });
         }
@@ -477,10 +479,10 @@ namespace mRemoteNG.Config.Settings.Store
             {
                 const string sql = "SELECT COUNT(1) FROM options;";
 
-                using SqliteCommand cmd = _connection.CreateCommand();
+                using SqliteCommand cmd = Connection.CreateCommand();
                 cmd.CommandText = sql;
 
-                long count = (long)cmd.ExecuteScalar();
+                long count = (long)(cmd.ExecuteScalar() ?? throw new InvalidOperationException("SQLite query returned no scalar value."));
                 return (int)count;
             });
         }
@@ -496,7 +498,7 @@ namespace mRemoteNG.Config.Settings.Store
             {
                 const string sql = "DELETE FROM options;";
 
-                using SqliteCommand cmd = _connection.CreateCommand();
+                using SqliteCommand cmd = Connection.CreateCommand();
                 cmd.CommandText = sql;
                 cmd.ExecuteNonQuery();
             });
@@ -524,13 +526,13 @@ namespace mRemoteNG.Config.Settings.Store
                     ORDER BY CASE type WHEN 'table' THEN 0 ELSE 1 END, name;
                     """;
 
-                using (SqliteCommand cmd = _connection.CreateCommand())
+                using (SqliteCommand cmd = Connection.CreateCommand())
                 {
                     cmd.CommandText = schemaSql;
                     using SqliteDataReader reader = cmd.ExecuteReader();
                     while (reader.Read())
                     {
-                        string statement = reader.IsDBNull(0) ? null : reader.GetString(0);
+                        string? statement = reader.IsDBNull(0) ? null : reader.GetString(0);
                         if (string.IsNullOrWhiteSpace(statement))
                             continue;
 
@@ -545,7 +547,7 @@ namespace mRemoteNG.Config.Settings.Store
                     ORDER BY id;
                     """;
 
-                using (SqliteCommand cmd = _connection.CreateCommand())
+                using (SqliteCommand cmd = Connection.CreateCommand())
                 {
                     cmd.CommandText = dataSql;
                     using SqliteDataReader reader = cmd.ExecuteReader();
@@ -553,9 +555,9 @@ namespace mRemoteNG.Config.Settings.Store
                     {
                         int id = reader.GetInt32(0);
                         string key = reader.GetString(1);
-                        string value = reader.IsDBNull(2) ? null : reader.GetString(2);
-                        string category = reader.IsDBNull(3) ? null : reader.GetString(3);
-                        string description = reader.IsDBNull(4) ? null : reader.GetString(4);
+                        string? value = reader.IsDBNull(2) ? null : reader.GetString(2);
+                        string? category = reader.IsDBNull(3) ? null : reader.GetString(3);
+                        string? description = reader.IsDBNull(4) ? null : reader.GetString(4);
                         string optionType = reader.IsDBNull(5) ? "string" : reader.GetString(5);
                         string createdAt = reader.IsDBNull(6) ? DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) : reader.GetString(6);
                         string modifiedAt = reader.IsDBNull(7) ? DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) : reader.GetString(7);
@@ -591,16 +593,16 @@ namespace mRemoteNG.Config.Settings.Store
 
             await Task.Run(() =>
             {
-                using SqliteTransaction transaction = _connection.BeginTransaction();
+                using SqliteTransaction transaction = Connection.BeginTransaction();
 
-                using (SqliteCommand dropCommand = _connection.CreateCommand())
+                using (SqliteCommand dropCommand = Connection.CreateCommand())
                 {
                     dropCommand.Transaction = transaction;
                     dropCommand.CommandText = "DROP TABLE IF EXISTS options;";
                     dropCommand.ExecuteNonQuery();
                 }
 
-                using (SqliteCommand importCommand = _connection.CreateCommand())
+                using (SqliteCommand importCommand = Connection.CreateCommand())
                 {
                     importCommand.Transaction = transaction;
                     importCommand.CommandText = schemaSql;
@@ -614,10 +616,10 @@ namespace mRemoteNG.Config.Settings.Store
         private bool OptionKeyExists(string key)
         {
             const string sql = "SELECT COUNT(1) FROM options WHERE key = @key;";
-            using SqliteCommand cmd = _connection.CreateCommand();
+            using SqliteCommand cmd = Connection.CreateCommand();
             cmd.CommandText = sql;
             cmd.Parameters.AddWithValue("@key", key);
-            long count = (long)cmd.ExecuteScalar();
+            long count = (long)(cmd.ExecuteScalar() ?? throw new InvalidOperationException("SQLite query returned no scalar value."));
             return count > 0;
         }
 
@@ -721,16 +723,16 @@ namespace mRemoteNG.Config.Settings.Store
                 return 0;
 
             const string sql = "SELECT MAX(version) FROM schema_info;";
-            using SqliteCommand cmd = _connection.CreateCommand();
+            using SqliteCommand cmd = Connection.CreateCommand();
             cmd.CommandText = sql;
-            object result = cmd.ExecuteScalar();
+            object? result = cmd.ExecuteScalar();
             return result is long v ? (int)v : 0;
         }
 
         private bool TableExists(string tableName)
         {
             const string sql = "SELECT COUNT(1) FROM sqlite_master WHERE type='table' AND name=@name;";
-            using SqliteCommand cmd = _connection.CreateCommand();
+            using SqliteCommand cmd = Connection.CreateCommand();
             cmd.CommandText = sql;
             cmd.Parameters.AddWithValue("@name", tableName);
             return Convert.ToInt64(cmd.ExecuteScalar()) > 0;
@@ -742,7 +744,7 @@ namespace mRemoteNG.Config.Settings.Store
 
         private void Execute(string sql)
         {
-            using SqliteCommand cmd = _connection.CreateCommand();
+            using SqliteCommand cmd = Connection.CreateCommand();
             cmd.CommandText = sql;
             cmd.ExecuteNonQuery();
         }
@@ -759,7 +761,7 @@ namespace mRemoteNG.Config.Settings.Store
             ObjectDisposedException.ThrowIf(_disposed, this);
         }
 
-        private static string SerializeValue<T>(T value)
+        private static string? SerializeValue<T>(T value)
         {
             if (value is null) return null;
 
@@ -776,7 +778,7 @@ namespace mRemoteNG.Config.Settings.Store
             };
         }
 
-        private static T ConvertValue<T>(string raw)
+        private static T? ConvertValue<T>(string? raw)
         {
             if (raw is null) return default;
 

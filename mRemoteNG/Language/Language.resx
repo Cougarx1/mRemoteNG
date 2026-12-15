@@ -2825,4 +2825,32 @@ Nightly Channel includes Alphas, Betas &amp; Release Candidates.</value>
   <data name="OptionNotFound" xml:space="preserve">
     <value>Option not found.</value>
   </data>
+  <data name="ExternalToolUnsafeShellValue" xml:space="preserve"><value>External tool launch refused: a substituted value contains command-shell metacharacters or quotes. Use a direct executable, or remove these characters from the value.</value></data>
+  <data name="ScpPathQuoting" xml:space="preserve"><value>SCP quoting:</value></data>
+  <data name="ScpShellQuote" xml:space="preserve"><value>POSIX shell (single quotes)</value></data>
+  <data name="ScpDoubleQuote" xml:space="preserve"><value>Windows cmd (double quotes)</value></data>
+  <data name="ScpNoQuote" xml:space="preserve"><value>Non-shell server (no quotes)</value></data>
+  <data name="ScpPathQuotingHelp" xml:space="preserve"><value>Choose the quoting required by the remote SCP server. Keep POSIX quoting for POSIX shells. Double quotes and no quotes can allow shell expansion; use only with a matching, trusted server and trusted paths. Use SFTP when uncertain.</value></data>
+  <data name="CsvColumnCountMismatch" xml:space="preserve"><value>Cannot import CSV: the row has a different number of fields than the header. The file may contain an unquoted delimiter in a password. Correct the source file before importing.</value></data>
+  <data name="ExternalToolAmbiguousExecutablePath" xml:space="preserve">
+    <value>External tool launch refused: the executable filename starts or ends with whitespace, or ends with a dot. Remove the surrounding whitespace or trailing dot from the filename.</value>
+  </data>
+  <data name="ExternalToolQuotedExecutablePath" xml:space="preserve">
+    <value>External tool launch refused: the executable filename contains a quote character. Remove quotes from the filename; paths containing spaces do not need quotes.</value>
+  </data>
+  <data name="ExternalToolMissingShellValue" xml:space="preserve">
+    <value>External tool launch refused: a substituted value is missing. Set the value before launching the tool.</value>
+  </data>
+  <data name="TerminalInvalidHost" xml:space="preserve"><value>Terminal connection refused: the SSH host or alias is invalid.</value></data>
+  <data name="TerminalInvalidUser" xml:space="preserve"><value>Terminal connection refused: the SSH username is invalid.</value></data>
+  <data name="TerminalInvalidPort" xml:space="preserve"><value>Terminal connection refused: the SSH port is invalid.</value></data>
+  <data name="TerminalSshUnavailable" xml:space="preserve"><value>The Windows OpenSSH client was not found in the system OpenSSH directory.</value></data>
+  <data name="TerminalStartFailed" xml:space="preserve"><value>The terminal process could not be started or exited immediately.</value></data>
+  <data name="TerminalStopFailed" xml:space="preserve"><value>The terminal process could not be stopped.</value></data>
+  <data name="OverrideAliasPort" xml:space="preserve"><value>Override SSH alias port</value></data>
+  <data name="PropertyDescriptionOverrideAliasPort" xml:space="preserve"><value>Use this connection's port even when an SSH alias specifies a different port. Turn this on to explicitly use port 22.</value></data>
+  <data name="TerminalUnsupportedSshAlias" xml:space="preserve"><value>Terminal connection refused: the SSH alias configuration is unsupported or ambiguous.</value></data>
+  <data name="TerminalInvalidAliasTarget" xml:space="preserve"><value>Terminal connection refused: the SSH alias target is invalid.</value></data>
+  <data name="TerminalManagedSshPolicyUnavailable" xml:space="preserve"><value>Terminal connection refused: the managed SSH policy is unavailable or invalid.</value></data>
+  <data name="SqlAliasPortPersistenceUnsupported" xml:space="preserve"><value>Connection changes were not saved: this database schema cannot store an explicit SSH alias port choice. Use a connections file until the database migration is available.</value></data>
 </root>

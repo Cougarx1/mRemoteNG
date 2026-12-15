@@ -43,39 +43,27 @@ namespace mRemoteNG.Tools
         private static bool IsPutty(string filename)
         {
             return !string.IsNullOrEmpty(filename) && File.Exists(filename) &&
-                   Convert.ToBoolean(FileVersionInfo.GetVersionInfo(filename).InternalName.Contains("PuTTY"));
+                   FileVersionInfo.GetVersionInfo(filename).InternalName?.Contains("PuTTY") == true;
         }
 
         private static bool IsPuttyNg(string filename)
         {
             return !string.IsNullOrEmpty(filename) && File.Exists(filename) &&
-                   Convert.ToBoolean(FileVersionInfo.GetVersionInfo(filename).InternalName.Contains("PuTTYNG"));
+                   FileVersionInfo.GetVersionInfo(filename).InternalName?.Contains("PuTTYNG") == true;
         }
 
         private static bool IsKitty(string filename)
         {
-            return !string.IsNullOrEmpty(filename) && File.Exists(filename) && Convert.ToBoolean(
-                                                                                                 FileVersionInfo
-                                                                                                     .GetVersionInfo(filename)
-                                                                                                     .InternalName
-                                                                                                     .Contains("PuTTY") &&
-                                                                                                 FileVersionInfo
-                                                                                                     .GetVersionInfo(filename)
-                                                                                                     .Comments
-                                                                                                     .Contains("KiTTY"));
+            if (string.IsNullOrEmpty(filename) || !File.Exists(filename)) return false;
+            var version = FileVersionInfo.GetVersionInfo(filename);
+            return version.InternalName?.Contains("PuTTY") == true && version.Comments?.Contains("KiTTY") == true;
         }
 
         private static bool IsXming(string filename)
         {
-            return !string.IsNullOrEmpty(filename) && File.Exists(filename) && Convert.ToBoolean(
-                                                                                                 FileVersionInfo
-                                                                                                     .GetVersionInfo(filename)
-                                                                                                     .InternalName
-                                                                                                     .Contains("PuTTY") &&
-                                                                                                 FileVersionInfo
-                                                                                                     .GetVersionInfo(filename)
-                                                                                                     .ProductVersion
-                                                                                                     .Contains("Xming"));
+            if (string.IsNullOrEmpty(filename) || !File.Exists(filename)) return false;
+            var version = FileVersionInfo.GetVersionInfo(filename);
+            return version.InternalName?.Contains("PuTTY") == true && version.ProductVersion?.Contains("Xming") == true;
         }
 
         public enum PuttyType

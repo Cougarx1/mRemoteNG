@@ -23,13 +23,13 @@ namespace mRemoteNG.Config.Settings
             return _store.GetAllOptionsAsync();
         }
 
-        public Task<OptionInfo> GetOptionByKeyAsync(string key)
+        public Task<OptionInfo?> GetOptionByKeyAsync(string key)
         {
             ValidateKey(key);
             return _store.GetOptionByKeyAsync(key);
         }
 
-        public Task<OptionInfo> GetOptionByIdAsync(int id)
+        public Task<OptionInfo?> GetOptionByIdAsync(int id)
         {
             ValidateId(id);
             return _store.GetOptionByIdAsync(id);

@@ -99,13 +99,13 @@ namespace mRemoteNG.Tools.CustomCollections
             item.PropertyChanged -= ItemOnPropertyChanged;
         }
 
-        private void ItemOnPropertyChanged(object sender, PropertyChangedEventArgs propertyChangedEventArgs)
+        private void ItemOnPropertyChanged(object? sender, PropertyChangedEventArgs propertyChangedEventArgs)
         {
             if (sender is T)
                 RaiseCollectionChangedEvent(ActionType.Updated, new[] {(T)sender});
         }
 
-        public event EventHandler<CollectionUpdatedEventArgs<T>> CollectionUpdated;
+        public event EventHandler<CollectionUpdatedEventArgs<T>>? CollectionUpdated;
 
         private void RaiseCollectionChangedEvent(ActionType action, IEnumerable<T> changedItems)
         {

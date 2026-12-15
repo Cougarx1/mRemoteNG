@@ -1,5 +1,6 @@
 ﻿using System;
 using System.ComponentModel;
+using mRemoteNG.Connection.Protocol.RDP;
 using System.Configuration;
 using System.Runtime.Versioning;
 using mRemoteNG.App;
@@ -19,6 +20,15 @@ namespace mRemoteNG.Connection
             Inheritance = DefaultConnectionInheritance.Instance;
         }
 
+        internal static RDPDiskDrives ParseDrives(string value)
+        {
+            // Older profiles persisted only the all/none checkbox.
+            if (bool.TryParse(value, out bool enabled))
+                return enabled ? RDPDiskDrives.All : RDPDiskDrives.None;
+            return Enum.TryParse(value, true, out RDPDiskDrives mode) && Enum.IsDefined(mode)
+                ? mode : RDPDiskDrives.None;
+        }
+
         public void LoadFrom<TSource>(TSource sourceInstance, Func<string, string> propertyNameMutator = null)
         {
             if (propertyNameMutator == null)
@@ -30,15 +40,17 @@ namespace mRemoteNG.Connection
                 try
                 {
                     string expectedPropertyName = propertyNameMutator(property.Name);
-                    System.Reflection.PropertyInfo propertyFromSource = typeof(TSource).GetProperty(expectedPropertyName);
+                    System.Reflection.PropertyInfo? propertyFromSource = typeof(TSource).GetProperty(expectedPropertyName);
                     if (propertyFromSource == null)
                         throw new SettingsPropertyNotFoundException($"No property with name '{expectedPropertyName}' found.");
 
-                    object valueFromSource = propertyFromSource.GetValue(sourceInstance, null);
+                    object? valueFromSource = propertyFromSource.GetValue(sourceInstance, null);
 
                     if (property.PropertyType.IsEnum)
                     {
-                        property.SetValue(Instance, Enum.Parse(property.PropertyType, valueFromSource.ToString()), null);
+                        property.SetValue(Instance, property.Name == nameof(RedirectDiskDrives)
+                            ? ParseDrives(valueFromSource?.ToString())
+                            : Enum.Parse(property.PropertyType, valueFromSource.ToString()), null);
                         continue;
                     }
 
@@ -63,13 +75,13 @@ namespace mRemoteNG.Connection
                 try
                 {
                     string expectedPropertyName = propertyNameMutator(property.Name);
-                    System.Reflection.PropertyInfo propertyFromDestination = typeof(TDestination).GetProperty(expectedPropertyName);
+                    System.Reflection.PropertyInfo? propertyFromDestination = typeof(TDestination).GetProperty(expectedPropertyName);
 
                     if (propertyFromDestination == null)
                         throw new SettingsPropertyNotFoundException($"No property with name '{expectedPropertyName}' found.");
 
                     // ensure value is of correct type
-                    object value = Convert.ChangeType(property.GetValue(Instance, null), propertyFromDestination.PropertyType);
+                    object? value = Convert.ChangeType(property.GetValue(Instance, null), propertyFromDestination.PropertyType);
 
                     propertyFromDestination.SetValue(destinationInstance, value, null);
                 }

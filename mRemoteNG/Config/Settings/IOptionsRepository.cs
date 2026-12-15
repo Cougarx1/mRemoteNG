@@ -20,14 +20,14 @@ namespace mRemoteNG.Config.Settings
         /// </summary>
         /// <param name="key">The unique key of the option.</param>
         /// <returns>The option if found; null otherwise.</returns>
-        Task<OptionInfo> GetOptionByKeyAsync(string key);
+        Task<OptionInfo?> GetOptionByKeyAsync(string key);
 
         /// <summary>
         /// Retrieves a specific option by its ID.
         /// </summary>
         /// <param name="id">The unique ID of the option.</param>
         /// <returns>The option if found; null otherwise.</returns>
-        Task<OptionInfo> GetOptionByIdAsync(int id);
+        Task<OptionInfo?> GetOptionByIdAsync(int id);
 
         /// <summary>
         /// Retrieves options filtered by category.

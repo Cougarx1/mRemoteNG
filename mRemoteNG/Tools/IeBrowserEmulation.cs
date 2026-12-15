@@ -166,7 +166,7 @@ namespace mRemoteNG.Tools
             {
                 if (ieKey != null)
                 {
-                    object version = ieKey.GetValue("svcVersion");
+                    object? version = ieKey.GetValue("svcVersion");
                     if (null == version)
                     {
                         version = ieKey.GetValue("Version");

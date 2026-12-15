@@ -47,7 +47,7 @@ namespace mRemoteNG.Connection
             }
         }
 
-        private void InterfaceControl_Paint(object sender, PaintEventArgs e)
+        private void InterfaceControl_Paint(object? sender, PaintEventArgs e)
         {
             // Draw colored border based on ConnectionFrameColor property
             if (Info?.ConnectionFrameColor != null && Info.ConnectionFrameColor != ConnectionFrameColor.None)

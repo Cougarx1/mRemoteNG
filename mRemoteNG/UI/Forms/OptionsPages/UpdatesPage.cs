@@ -99,7 +99,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
 
             Properties.OptionsUpdatesPage.Default.CheckForUpdatesOnStartup = chkCheckForUpdatesOnStartup.Checked;
 
-            string UpdateCheckFrequency = cboUpdateCheckFrequency.SelectedItem?.ToString();
+            string? UpdateCheckFrequency = cboUpdateCheckFrequency.SelectedItem?.ToString();
             if (UpdateCheckFrequency == Language.Never)
             {
                 Properties.OptionsUpdatesPage.Default.CheckForUpdatesOnStartup = false;

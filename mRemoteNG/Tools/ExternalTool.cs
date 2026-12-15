@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Runtime.Versioning;
+using System.Text;
 using mRemoteNG.App;
 using mRemoteNG.Connection;
 using mRemoteNG.Connection.Protocol;
@@ -135,15 +136,25 @@ namespace mRemoteNG.Tools
             }
             catch (Exception ex)
             {
-                Runtime.MessageCollector.AddExceptionMessage("ExternalApp.Start() failed.", ex);
+                if (ex is ArgumentException && IsUserFacingLaunchRefusal(ex.Message))
+                    Runtime.MessageCollector.AddMessage(MessageClass.ErrorMsg,
+                        "ExternalApp.Start() failed." + Environment.NewLine + ex.Message);
+                else
+                    Runtime.MessageCollector.AddExceptionMessage("ExternalApp.Start() failed.", ex);
             }
         }
 
+        private static bool IsUserFacingLaunchRefusal(string message) =>
+            message.Equals(Language.ExternalToolUnsafeShellValue, StringComparison.Ordinal) ||
+            message.Equals(Language.ExternalToolMissingShellValue, StringComparison.Ordinal) ||
+            message.Equals(Language.ExternalToolAmbiguousExecutablePath, StringComparison.Ordinal) ||
+            message.Equals(Language.ExternalToolQuotedExecutablePath, StringComparison.Ordinal);
+
         private void StartExternalProcess()
         {
-            Process process = new();
+            using Process process = new();
             SetProcessProperties(process, ConnectionInfo);
-            process.Start();
+            StartProcess(process);
 
             if (WaitForExit)
             {
@@ -151,10 +162,65 @@ namespace mRemoteNG.Tools
             }
         }
 
+        protected virtual void StartProcess(Process process) => process.Start();
+
+        internal static void ValidateExecutableSpelling(string fileName)
+        {
+            // Process launch can trim boundary Unicode whitespace, and Win32 can
+            // strip trailing dots. Reject either ambiguity before classifying or
+            // launching, using the full Trim whitespace set rather than a list.
+            if (fileName != fileName.Trim() || fileName.EndsWith('.'))
+                throw new ArgumentException(Language.ExternalToolAmbiguousExecutablePath);
+            // Process launch interprets quotes as syntax, while basename/extension
+            // classification sees them literally. Reject them in the expanded name.
+            if (fileName.Contains('"'))
+                throw new ArgumentException(Language.ExternalToolQuotedExecutablePath);
+        }
+
+        internal static string ResolveExecutable(string fileName)
+        {
+            ValidateExecutableSpelling(fileName);
+            if (Path.HasExtension(fileName)) return fileName;
+            // Pin an extensionless target to the file we classify, including batch
+            // wrappers found through PATHEXT. Never classify one file and run another.
+            var directories = new List<string> { AppContext.BaseDirectory, Environment.CurrentDirectory,
+                Environment.SystemDirectory, Environment.GetFolderPath(Environment.SpecialFolder.Windows) };
+            directories.AddRange((Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator));
+            var extensions = new List<string> { ".exe" };
+            extensions.AddRange((Environment.GetEnvironmentVariable("PATHEXT") ?? ".COM;.BAT;.CMD").Split(';'));
+            foreach (var directory in directories)
+            foreach (var extension in extensions)
+            {
+                if (string.IsNullOrWhiteSpace(directory) || string.IsNullOrWhiteSpace(extension)) continue;
+                var candidate = Path.Combine(directory.Trim('"'), fileName + extension);
+                if (File.Exists(candidate))
+                {
+                    ValidateExecutableSpelling(candidate);
+                    return Path.GetFullPath(candidate);
+                }
+            }
+            return fileName;
+        }
+
+        internal static bool IsCommandShell(string fileName)
+        {
+            var name = Path.GetFileName(fileName);
+            var extension = Path.GetExtension(fileName);
+            return name.Equals("cmd", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("cmd.exe", StringComparison.OrdinalIgnoreCase) ||
+                fileName.Equals(Environment.GetEnvironmentVariable("ComSpec"), StringComparison.OrdinalIgnoreCase) ||
+                extension.Equals(".cmd", StringComparison.OrdinalIgnoreCase) ||
+                extension.Equals(".bat", StringComparison.OrdinalIgnoreCase);
+        }
+
         private void SetProcessProperties(Process process, ConnectionInfo startConnectionInfo)
         {
             ExternalToolArgumentParser argParser = new(startConnectionInfo);
-            string parsedFileName = argParser.ParseArguments(FileName);
+            var literalParser = new ExternalToolArgumentParser(startConnectionInfo, escapeReplacements: false);
+            string parsedFileName = ResolveExecutable(literalParser.ParseArguments(FileName));
+            bool isCommandShell = IsCommandShell(parsedFileName);
+            var directArgumentParser = new ExternalToolArgumentParser(startConnectionInfo,
+                escapeReplacements: false, rejectShellMetacharacters: isCommandShell);
             
             // Validate the executable path to prevent command injection
             PathValidator.ValidateExecutablePathOrThrow(parsedFileName, nameof(FileName));
@@ -166,26 +232,40 @@ namespace mRemoteNG.Tools
             
             if (RunElevated)
             {
-                // With UseShellExecute = true, we must use Arguments property, not ArgumentList
-                // The argument parser already handles escaping properly
-                process.StartInfo.Arguments = argParser.ParseArguments(Arguments);
+                // ShellExecute's runas verb requires a command-line string. A
+                // shell target keeps its configured command-language template,
+                // but each substitution is checked and serialized in one pass.
+                if (isCommandShell)
+                {
+                    process.StartInfo.Arguments = new ExternalToolArgumentParser(startConnectionInfo,
+                        escapeReplacements: true, rejectShellMetacharacters: true)
+                        .ParseArguments(Arguments);
+                }
+                else
+                {
+                    // Parse the configured argv template before substitution.
+                    // A connection value cannot become another elevated operand.
+                    List<string> serialized = new();
+                    foreach (var operand in IntegratedArgumentTemplate.Parse(Arguments))
+                    {
+                        string value = literalParser.ParseArguments(operand.Text);
+                        if (value.Length != 0 || operand.PreserveEmpty)
+                            serialized.Add(SerializeWindowsArgument(value));
+                    }
+                    process.StartInfo.Arguments = string.Join(" ", serialized);
+                }
                 process.StartInfo.Verb = "runas";
             }
             else
             {
-                // With UseShellExecute = false, use ArgumentList for better security
-                // Parse arguments using CommandLineArguments for proper splitting
-                var cmdLineArgs = new Cmdline.CommandLineArguments { EscapeForShell = false };
-                string parsedArguments = argParser.ParseArguments(Arguments);
-                
-                // Split arguments respecting quotes
-                var argumentParts = SplitCommandLineArguments(parsedArguments);
-                foreach (var arg in argumentParts)
+                // Split the template first so substituted values cannot create new
+                // arguments. ArgumentList performs process-level quoting for us.
+                foreach (var argumentTemplate in SplitCommandLineArguments(Arguments))
                 {
-                    if (!string.IsNullOrWhiteSpace(arg))
-                    {
-                        process.StartInfo.ArgumentList.Add(arg);
-                    }
+                    var argument = directArgumentParser.ParseArguments(argumentTemplate);
+                    // Empty variable-only tokens were omitted by the legacy parser.
+                    // Literal prefixes/suffixes survive; expanded values are never split.
+                    if (argument.Length != 0) process.StartInfo.ArgumentList.Add(argument);
                 }
             }
             
@@ -195,6 +275,55 @@ namespace mRemoteNG.Tools
                 PathValidator.ValidatePathOrThrow(parsedWorkingDir, nameof(WorkingDir));
                 process.StartInfo.WorkingDirectory = parsedWorkingDir;
             }
+        }
+
+        // ShellExecute accepts one argument string even for an ordinary .exe.
+        // Quote already-separated operands only when Windows argv requires it.
+        // Keep the raw spelling of simple switches for tools that inspect their
+        // command line; quote characters supplied by a connection remain data.
+        private static string SerializeWindowsArgument(string value)
+        {
+            if (value.IndexOf('\0') >= 0)
+                throw new ArgumentException("External tool argument contains a null character.");
+
+            if (value.Length > 0)
+            {
+                bool needsQuoting = false;
+                foreach (char character in value)
+                {
+                    if (!char.IsWhiteSpace(character) && character != '"') continue;
+                    needsQuoting = true;
+                    break;
+                }
+                if (!needsQuoting) return value;
+            }
+
+            StringBuilder result = new();
+            result.Append('"');
+            int backslashes = 0;
+            foreach (char character in value)
+            {
+                if (character == '\\')
+                {
+                    backslashes++;
+                    continue;
+                }
+
+                if (character == '"')
+                {
+                    result.Append('\\', backslashes * 2 + 1);
+                    result.Append('"');
+                }
+                else
+                {
+                    result.Append('\\', backslashes);
+                    result.Append(character);
+                }
+                backslashes = 0;
+            }
+            result.Append('\\', backslashes * 2);
+            result.Append('"');
+            return result.ToString();
         }
         
         /// <summary>

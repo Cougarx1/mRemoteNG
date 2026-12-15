@@ -206,6 +206,10 @@ namespace mRemoteNGTests.UI.Window.ConfigWindowTests
                 nameof(ConnectionInfo.Description),
                 nameof(ConnectionInfo.Icon),
                 nameof(ConnectionInfo.Panel),
+                nameof(ConnectionInfo.Color),
+                nameof(ConnectionInfo.TabColor),
+                nameof(ConnectionInfo.ConnectionFrameColor),
+                nameof(ConnectionInfo.EnvironmentTags),
                 nameof(ConnectionInfo.Protocol),
                 nameof(ConnectionInfo.PreExtApp),
                 nameof(ConnectionInfo.PostExtApp),
@@ -240,6 +244,7 @@ namespace mRemoteNGTests.UI.Window.ConfigWindowTests
                         nameof(ConnectionInfo.UseCredSsp),
                         nameof(ConnectionInfo.UseRestrictedAdmin),
                         nameof(ConnectionInfo.UseRCG),
+                        nameof(ConnectionInfo.UseRedirectionServerName),
                         nameof(ConnectionInfo.RDGatewayUsageMethod),
                         nameof(ConnectionInfo.Resolution),
                         nameof(ConnectionInfo.Colors),
@@ -254,7 +259,6 @@ namespace mRemoteNGTests.UI.Window.ConfigWindowTests
                         nameof(ConnectionInfo.DisableCursorBlinking),
                         nameof(ConnectionInfo.RedirectKeys),
                         nameof(ConnectionInfo.RedirectDiskDrives),
-                        nameof(ConnectionInfo.RedirectDiskDrivesCustom),
                         nameof(ConnectionInfo.RedirectPrinters),
                         nameof(ConnectionInfo.RedirectClipboard),
                         nameof(ConnectionInfo.RedirectPorts),
@@ -268,9 +272,9 @@ namespace mRemoteNGTests.UI.Window.ConfigWindowTests
                         nameof(ConnectionInfo.RDGatewayUserViaAPI),
                         nameof(ConnectionInfo.ExternalCredentialProvider),
                         nameof(ConnectionInfo.ExternalAddressProvider),
-                        nameof(ConnectionInfo.UserViaAPI),
                     });
                     break;
+                case ProtocolType.ARD:
                 case ProtocolType.VNC:
                     expectedProperties.AddRange(new []
                     {
@@ -340,9 +344,19 @@ namespace mRemoteNGTests.UI.Window.ConfigWindowTests
                         nameof(ConnectionInfo.Port),
                     });
                     break;
+                case ProtocolType.Terminal:
+                    expectedProperties.Add(nameof(ConnectionInfo.Port));
+                    expectedProperties.Add(nameof(ConnectionInfo.Password));
+                    expectedProperties.Add(nameof(ConnectionInfo.OverrideAliasPort));
+                    break;
+                case ProtocolType.AnyDesk:
+                    expectedProperties.Add(nameof(ConnectionInfo.Port));
+                    expectedProperties.Add(nameof(ConnectionInfo.Password));
+                    break;
                 case ProtocolType.IntApp:
                     expectedProperties.AddRange(new[]
                     {
+                        nameof(ConnectionInfo.Username),
                         nameof(ConnectionInfo.Password),
                         nameof(ConnectionInfo.Domain),
                         nameof(ConnectionInfo.Port),

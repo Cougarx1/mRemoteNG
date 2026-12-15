@@ -131,10 +131,8 @@ namespace mRemoteNG.Config.Settings.Registry
                 // Prevents potential issues when using SQLPass later.
                 try
                 {
-                    LegacyRijndaelCryptographyProvider cryptographyProvider = new();
-                    string decryptedPassword;
                     string sqlPassword = SQLPassword.Value;
-                    decryptedPassword = cryptographyProvider.Decrypt(sqlPassword, Runtime.EncryptionKey);
+                    _ = SqlLoginSecret.Read(sqlPassword);
 
                     Properties.OptionsDBsPage.Default.SQLPass = sqlPassword;
                 }

@@ -38,7 +38,11 @@ namespace mRemoteNG.UI.Window
         private MrngTextBox txtLocalFile;
         private MrngLabel lblLocalFile;
         private MrngGroupBox grpFiles;
+        private readonly ComboBox cboScpPathQuoting = new() { DropDownStyle = ComboBoxStyle.DropDownList };
+        private readonly Label lblScpPathQuoting = new() { AutoSize = true };
+        private readonly ToolTip scpPathQuotingTip = new();
 
+        [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(grpConnection), nameof(radProtSCP))]
         private void InitializeComponent()
         {
             System.ComponentModel.ComponentResourceManager resources =
@@ -347,7 +351,7 @@ namespace mRemoteNG.UI.Window
 
         #region Form Stuff
 
-        private void SSHTransfer_Load(object sender, EventArgs e)
+        private void SSHTransfer_Load(object? sender, EventArgs e)
         {
             ApplyTheme();
             ApplyLanguage();
@@ -371,6 +375,11 @@ namespace mRemoteNG.UI.Window
             btnTransfer.Text = Language.Transfer;
             TabText = Language.Transfer;
             Text = Language.Transfer;
+            lblScpPathQuoting.Text = Language.ScpPathQuoting;
+            cboScpPathQuoting.Items.Clear();
+            cboScpPathQuoting.Items.AddRange(new object[] { Language.ScpShellQuote, Language.ScpDoubleQuote, Language.ScpNoQuote });
+            cboScpPathQuoting.SelectedIndex = 0;
+            scpPathQuotingTip.SetToolTip(cboScpPathQuoting, Language.ScpPathQuotingHelp);
         }
 
         #endregion
@@ -396,7 +405,10 @@ namespace mRemoteNG.UI.Window
             try
             {
                 st = new SecureTransfer(txtHost.Text, txtUser.Text, txtPassword.Text, int.Parse(txtPort.Text), Protocol,
-                                        txtLocalFile.Text, txtRemoteFile.Text);
+                                        txtLocalFile.Text, txtRemoteFile.Text)
+                {
+                    PathQuoting = (SecureTransfer.ScpPathQuoting)cboScpPathQuoting.SelectedIndex
+                };
 
                 // Connect creates the protocol objects and makes the initial connection.
                 st.Connect();
@@ -404,7 +416,7 @@ namespace mRemoteNG.UI.Window
                 switch (Protocol)
                 {
                     case SecureTransfer.SSHTransferProtocol.SCP:
-                        st.ScpClt.Uploading += ScpClt_Uploading;
+                        (st.ScpClt ?? throw new InvalidOperationException("SCP client was not initialized.")).Uploading += ScpClt_Uploading;
                         break;
                     case SecureTransfer.SSHTransferProtocol.SFTP:
                         st.asyncCallback = AsyncCallback;
@@ -429,7 +441,7 @@ namespace mRemoteNG.UI.Window
             Runtime.MessageCollector.AddMessage(MessageClass.InformationMsg, $"SFTP AsyncCallback completed.", true);
         }
 
-        private void ScpClt_Uploading(object sender, Renci.SshNet.Common.ScpUploadEventArgs e)
+        private void ScpClt_Uploading(object? sender, Renci.SshNet.Common.ScpUploadEventArgs e)
         {
             // If the file size is over 2 gigs, convert to kb. This means we'll support a 2TB file.
             int max = e.Size > int.MaxValue ? Convert.ToInt32(e.Size / 1024) : Convert.ToInt32(e.Size);
@@ -453,15 +465,16 @@ namespace mRemoteNG.UI.Window
                 if (st.Protocol == SecureTransfer.SSHTransferProtocol.SFTP)
                 {
                     FileInfo fi = new(st.SrcFile);
-                    while (!st.asyncResult.IsCompleted)
+                    var uploadResult = st.asyncResult ?? throw new InvalidOperationException("SFTP upload did not start.");
+                    while (!uploadResult.IsCompleted)
                     {
                         int max = fi.Length > int.MaxValue
                             ? Convert.ToInt32(fi.Length / 1024)
                             : Convert.ToInt32(fi.Length);
 
                         int cur = fi.Length > int.MaxValue
-                            ? Convert.ToInt32(st.asyncResult.UploadedBytes / 1024)
-                            : Convert.ToInt32(st.asyncResult.UploadedBytes);
+                            ? Convert.ToInt32(uploadResult.UploadedBytes / 1024)
+                            : Convert.ToInt32(uploadResult.UploadedBytes);
                         SshTransfer_Progress(cur, max);
                         Thread.Sleep(50);
                     }
@@ -577,6 +590,16 @@ namespace mRemoteNG.UI.Window
             WindowType = WindowType.SSHTransfer;
             DockPnl = new DockContent();
             InitializeComponent();
+            lblScpPathQuoting.Location = new System.Drawing.Point(310, 115);
+            cboScpPathQuoting.Location = new System.Drawing.Point(410, 110);
+            cboScpPathQuoting.Size = new System.Drawing.Size(245, 24);
+            cboScpPathQuoting.Name = "cboScpPathQuoting";
+            cboScpPathQuoting.TabIndex = 110;
+            grpConnection.Controls.Add(lblScpPathQuoting);
+            grpConnection.Controls.Add(cboScpPathQuoting);
+            radProtSCP.CheckedChanged += (_, _) => cboScpPathQuoting.Enabled = radProtSCP.Checked;
+            Disposed += (_, _) => scpPathQuotingTip.Dispose();
+            ApplyLanguage();
 
             oDlg = new OpenFileDialog
             {
@@ -589,7 +612,7 @@ namespace mRemoteNG.UI.Window
 
         #region Form Stuff
 
-        private void btnBrowse_Click(object sender, EventArgs e)
+        private void btnBrowse_Click(object? sender, EventArgs e)
         {
             if (oDlg.ShowDialog() != DialogResult.OK) return;
             if (oDlg.FileName != "")
@@ -598,7 +621,7 @@ namespace mRemoteNG.UI.Window
             }
         }
 
-        private void btnTransfer_Click(object sender, EventArgs e)
+        private void btnTransfer_Click(object? sender, EventArgs e)
         {
             if (radProtSCP.Checked)
             {

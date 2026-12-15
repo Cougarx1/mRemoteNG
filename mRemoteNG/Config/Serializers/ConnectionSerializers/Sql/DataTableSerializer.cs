@@ -26,10 +26,15 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Sql
         private readonly SaveFilter _saveFilter = saveFilter.ThrowIfNull(nameof(saveFilter));
         private int _currentNodeIndex;
 
-        public Version Version { get; } = new Version(3, 0);
+        public Version Version { get; } = new Version(3, 1);
 
         public void SetSourceDataTable(DataTable sourceDataTable)
         {
+            if (sourceDataTable.Columns.Count != 0 &&
+                !sourceDataTable.Columns.Contains("OverrideAliasPort"))
+                throw new DataException("SQL connection schema is missing the alias-port choice.");
+            foreach (DataRow row in sourceDataTable.Rows)
+                _ = SqlAliasPortValue.Read(row["OverrideAliasPort"]);
             _sourceDataTable = sourceDataTable;
         }
 
@@ -45,7 +50,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Sql
 
                 return Serialize(rootNode);
             }
-            catch (Exception)
+            catch (Exception) when (!connectionTreeModel.RootNodes.OfType<RootNodeInfo>().Any())
             {
                 return _dataTable;
             }
@@ -201,6 +206,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Sql
             dataTable.Columns.Add("ParentID", typeof(string));
             dataTable.Columns.Add("Password", typeof(string));
             dataTable.Columns.Add("Port", typeof(int));
+            dataTable.Columns.Add("OverrideAliasPort", typeof(bool));
             dataTable.Columns.Add("PositionID", typeof(int));
             dataTable.Columns.Add("PostExtApp", typeof(string));
             dataTable.Columns.Add("PreExtApp", typeof(string));
@@ -272,7 +278,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Sql
                 SerializeConnectionInfo(connectionInfo);
             }
 
-            ContainerInfo containerInfo = connectionInfo as ContainerInfo;
+            ContainerInfo? containerInfo = connectionInfo as ContainerInfo;
             if (containerInfo == null) return;
 
             foreach (ConnectionInfo child in containerInfo.Children)
@@ -317,6 +323,9 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Sql
             isFieldNotChange = isFieldNotChange && dataRow["MacAddress"].Equals(connectionInfo.MacAddress);
             isFieldNotChange = isFieldNotChange && dataRow["OpeningCommand"].Equals(connectionInfo.OpeningCommand);
             isFieldNotChange = isFieldNotChange && dataRow["Port"].Equals(connectionInfo.Port);
+            isFieldNotChange = isFieldNotChange &&
+                SqlAliasPortValue.Read(dataRow["OverrideAliasPort"]) ==
+                (_saveFilter.SaveInheritance ? connectionInfo.LocalOverrideAliasPort : connectionInfo.OverrideAliasPort);
             isFieldNotChange = isFieldNotChange && dataRow["PostExtApp"].Equals(connectionInfo.PostExtApp);
             isFieldNotChange = isFieldNotChange && dataRow["PreExtApp"].Equals(connectionInfo.PreExtApp);
             isFieldNotChange = isFieldNotChange && dataRow["Protocol"].Equals(connectionInfo.Protocol.ToString());
@@ -527,7 +536,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Sql
         {
             _currentNodeIndex++;
             bool isNewRow = false;
-            DataRow dataRow = _dataTable.Rows.Find(connectionInfo.ConstantID);
+            DataRow? dataRow = _dataTable.Rows.Find(connectionInfo.ConstantID);
             if (dataRow == null)
             {
                 dataRow = _dataTable.NewRow();
@@ -576,6 +585,8 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Sql
             //dataRow["Password"] = _saveFilter.SavePassword ? _cryptographyProvider.Encrypt(connectionInfo.Password?.ConvertToUnsecureString(), _encryptionKey) : "";
             dataRow["Password"] = _saveFilter.SavePassword ? _cryptographyProvider.Encrypt(connectionInfo.Password, _encryptionKey) : "";
             dataRow["Port"] = connectionInfo.Port;
+            dataRow["OverrideAliasPort"] =
+                _saveFilter.SaveInheritance ? connectionInfo.LocalOverrideAliasPort : connectionInfo.OverrideAliasPort;
             dataRow["PositionID"] = _currentNodeIndex;
             dataRow["PostExtApp"] = connectionInfo.PostExtApp;
             dataRow["PreExtApp"] = connectionInfo.PreExtApp;

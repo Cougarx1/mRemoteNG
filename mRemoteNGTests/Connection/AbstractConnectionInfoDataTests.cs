@@ -266,7 +266,7 @@ public class AbstractConnectionInfoDataTests
     {
         var wasCalled = false;
         _testAbstractConnectionInfoData.PropertyChanged += (sender, args) => wasCalled = true;
-        _testAbstractConnectionInfoData.Resolution = RDPResolutions.SmartSize;
+        _testAbstractConnectionInfoData.Resolution = RDPResolutions.Fullscreen;
         Assert.That(wasCalled, Is.True);
     }
 

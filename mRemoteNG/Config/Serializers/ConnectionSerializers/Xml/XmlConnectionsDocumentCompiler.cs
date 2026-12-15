@@ -26,9 +26,14 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
 
         public XDocument CompileDocument(ConnectionInfo serializationTarget, bool fullFileEncryption)
         {
+            if (serializationTarget is not RootNodeInfo && serializationTarget.Inheritance.Port &&
+                serializationTarget.OverrideAliasPort && !serializationTarget.LocalOverrideAliasPort)
+                throw new InvalidOperationException(
+                    "A selected subtree inherits explicit SSH alias port intent from an omitted parent.");
             RootNodeInfo rootNodeInfo = GetRootNodeFromConnectionInfo(serializationTarget);
             _encryptionKey = rootNodeInfo.PasswordString.ConvertToSecureString();
-            XElement rootElement = CompileRootNode(rootNodeInfo, fullFileEncryption);
+            XElement rootElement = CompileRootNode(rootNodeInfo, fullFileEncryption,
+                HasLocalAliasPortOverride(serializationTarget));
 
             CompileRecursive(serializationTarget, rootElement);
             XDeclaration xmlDeclaration = new("1.0", "utf-8", null);
@@ -66,10 +71,30 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
             }
         }
 
-        private XElement CompileRootNode(RootNodeInfo rootNodeInfo, bool fullFileEncryption)
+        private static bool HasLocalAliasPortOverride(ConnectionInfo node)
+        {
+            if (node.LocalOverrideAliasPort) return true;
+            if (node is not ContainerInfo container) return false;
+            return container.Children.Any(HasLocalAliasPortOverride);
+        }
+
+        private XElement CompileRootNode(RootNodeInfo rootNodeInfo, bool fullFileEncryption,
+            bool hasAliasPortOverride)
         {
             XmlRootNodeSerializer rootNodeSerializer = new();
-            return rootNodeSerializer.SerializeRootNodeInfo(rootNodeInfo, _cryptographyProvider, _connectionNodeSerializer.Version, fullFileEncryption);
+            // An older 2.8 reader ignores the new node attribute. Mark only
+            // affected files as 2.9 so it rejects them before it can lose an
+            // explicit port 22 on a subsequent save.
+            Version version = hasAliasPortOverride && _connectionNodeSerializer.Version >= new Version(2, 8)
+                ? new Version(2, 9)
+                : _connectionNodeSerializer.Version;
+            if (hasAliasPortOverride && version < new Version(2, 9))
+                throw new InvalidOperationException("This XML serializer cannot preserve explicit SSH alias port intent.");
+            XElement root = rootNodeSerializer.SerializeRootNodeInfo(rootNodeInfo, _cryptographyProvider,
+                version, fullFileEncryption);
+            if (rootNodeInfo.LocalOverrideAliasPort)
+                root.Add(new XAttribute("OverrideAliasPort", true));
+            return root;
         }
 
         private XElement CompileConnectionInfoNode(ConnectionInfo connectionInfo)

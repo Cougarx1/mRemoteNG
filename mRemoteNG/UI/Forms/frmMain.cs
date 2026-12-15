@@ -1,4 +1,4 @@
-﻿#region Usings
+#region Usings
 using Microsoft.Win32;
 using mRemoteNG.App;
 using mRemoteNG.App.Info;
@@ -60,7 +60,7 @@ namespace mRemoteNG.UI.Forms
                 // If we're already on a WinForms UI thread with a sync context, marshal to it
                 if (SynchronizationContext.Current is WindowsFormsSynchronizationContext ctx)
                 {
-                    FrmMain created = null;
+                    FrmMain? created = null;
                     ctx.Send(_ => created = new FrmMain(), null);
                     return created!;
                 }
@@ -131,6 +131,7 @@ namespace mRemoteNG.UI.Forms
             ApplyTheme();
 
             _advancedWindowMenu = new AdvancedWindowMenu(this);
+            FormClosed += FrmMain_FormClosed;
         }
 
         #region Properties
@@ -296,7 +297,7 @@ namespace mRemoteNG.UI.Forms
             helpMenu.ApplyLanguage();
         }
 
-        private void OnApplicationSettingChanged(object sender, PropertyChangedEventArgs propertyChangedEventArgs)
+        private void OnApplicationSettingChanged(object? sender, PropertyChangedEventArgs propertyChangedEventArgs)
         {
             switch (propertyChangedEventArgs.PropertyName)
             {
@@ -334,7 +335,7 @@ namespace mRemoteNG.UI.Forms
             UpdateWindowTitle();
         }
 
-        private void ConnectionsServiceOnConnectionsSaved(object sender, ConnectionsSavedEventArgs connectionsSavedEventArgs)
+        private void ConnectionsServiceOnConnectionsSaved(object? sender, ConnectionsSavedEventArgs connectionsSavedEventArgs)
         {
             if (connectionsSavedEventArgs.UsingDatabase)
                 return;
@@ -479,62 +480,107 @@ namespace mRemoteNG.UI.Forms
 
         private void FrmMain_FormClosing(object sender, FormClosingEventArgs e)
         {
+            // Windows can terminate the session before a slow save returns.
+            // Take a private recovery copy before showing the ordinary exit choices.
+            if (e.CloseReason == CloseReason.WindowsShutDown && Runtime.ConnectionsService.HasUnsavedChanges)
+            {
+                try
+                {
+                    if (Runtime.ConnectionsService.ProtectSessionEnd(global::mRemoteNG.App.Info.SettingsFileInfo.SettingsPath)
+                        != global::mRemoteNG.Connection.ConnectionSaveResult.DurableSaved)
+                    {
+                        CancelClosing(e);
+                        return;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Runtime.MessageCollector?.AddExceptionMessage("Session recovery failed", ex);
+                    CancelClosing(e);
+                    return;
+                }
+            }
+            // An ordinary title-bar close may hide the application. File/Tray
+            // Exit and update installation explicitly request a real exit.
+            if (!Shutdown.ExitRequested && e.CloseReason == CloseReason.UserClosing &&
+                Properties.OptionsAppearancePage.Default.CloseToTray)
+            {
+                Runtime.NotificationAreaIcon ??= new NotificationAreaIcon();
+                PreviousWindowState = WindowState == FormWindowState.Minimized
+                    ? PreviousWindowState : WindowState;
+                Hide();
+                WindowState = FormWindowState.Minimized;
+                CancelClosing(e);
+                return;
+            }
+
+            if (!ConfirmExitWithOpenConnections())
+            {
+                CancelClosing(e);
+                return;
+            }
+
+            // The Options window can change the selected save policy and can
+            // itself refuse to close. Resolve it before evaluating that policy
+            // and before touching any connection window.
+            List<BaseWindow> windows = new();
             if (Runtime.WindowList != null)
             {
                 foreach (BaseWindow window in Runtime.WindowList)
+                    windows.Add(window);
+            }
+            foreach (BaseWindow window in windows)
+            {
+                if (window is not OptionsWindow || window.IsDisposed || !window.Visible)
+                    continue;
+                try
                 {
                     window.Close();
                 }
-            }
-
-            IsClosing = true;
-
-            Hide();
-
-            if (Properties.OptionsAppearancePage.Default.CloseToTray)
-            {
-                Runtime.NotificationAreaIcon ??= new NotificationAreaIcon();
-
-                if (WindowState == FormWindowState.Normal || WindowState == FormWindowState.Maximized)
+                catch (Exception ex)
                 {
-                    Hide();
-                    WindowState = FormWindowState.Minimized;
-                    e.Cancel = true;
+                    Runtime.MessageCollector?.AddExceptionMessage("Closing the Options window failed", ex);
+                    CancelClosing(e);
+                    return;
+                }
+                if (!window.IsDisposed && window.Visible)
+                {
+                    CancelClosing(e);
                     return;
                 }
             }
 
-            if (!(Runtime.WindowList == null || Runtime.WindowList.Count == 0))
+            try
             {
-                int openConnections = 0;
-                if (pnlDock.Contents.Count > 0)
+                if (!Shutdown.TryPrepareConnectionExit(this))
                 {
-                    foreach (IDockContent dc in pnlDock.Contents)
-                    {
-                        if (dc is not ConnectionWindow cw) continue;
-                        if (cw.Controls.Count < 1) continue;
-                        if (cw.Controls[0] is not DockPanel dp) continue;
-                        if (dp.Contents.Count > 0)
-                            openConnections += dp.Contents.Count;
-                    }
+                    CancelClosing(e);
+                    return;
                 }
+            }
+            catch (Exception ex)
+            {
+                Runtime.MessageCollector?.AddExceptionMessage("Preparing the connection save for exit failed", ex);
+                MessageBox.Show(this, "The connection save could not be completed. The application will remain open with the edits in memory.",
+                    Application.ProductName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                CancelClosing(e);
+                return;
+            }
 
-                if (openConnections > 0 &&
-                    (Properties.Settings.Default.ConfirmCloseConnection == (int)ConfirmCloseEnum.All |
-                     (Properties.Settings.Default.ConfirmCloseConnection == (int)ConfirmCloseEnum.Multiple &
-                      openConnections > 1) || Properties.Settings.Default.ConfirmCloseConnection == (int)ConfirmCloseEnum.Exit))
+            IsClosing = true;
+            foreach (BaseWindow window in windows)
+            {
+                if (window is OptionsWindow || window.IsDisposed)
+                    continue;
+                try
                 {
-                    DialogResult result = CTaskDialog.MessageBox(this, Application.ProductName, Language.ConfirmExitMainInstruction, "", "", "", Language.CheckboxDoNotShowThisMessageAgain, ETaskDialogButtons.YesNo, ESysIcons.Question, ESysIcons.Question);
-                    if (CTaskDialog.VerificationChecked)
-                    {
-                        Properties.Settings.Default.ConfirmCloseConnection = (int)ConfirmCloseEnum.Never;
-                    }
-
-                    if (result == DialogResult.No)
-                    {
-                        e.Cancel = true;
-                        return;
-                    }
+                    window.Close();
+                }
+                catch (Exception ex)
+                {
+                    // The exit has already been accepted. Continue tearing
+                    // down rather than report a canceled, half-closed app.
+                    Runtime.MessageCollector?.AddExceptionMessage("Closing an application window failed", ex);
                 }
             }
 
@@ -542,9 +588,58 @@ namespace mRemoteNG.UI.Forms
             SystemEvents.DisplaySettingsChanged -= _advancedWindowMenu.OnDisplayChanged;
             Shutdown.Cleanup(_quickConnectToolStrip, _externalToolsToolStrip, _multiSshToolStrip, this);
 
-            Shutdown.StartUpdate();
-
             Debug.Print("[END] - " + Convert.ToString(DateTime.Now, CultureInfo.InvariantCulture));
+        }
+
+        private void FrmMain_FormClosed(object? sender, FormClosedEventArgs e)
+        {
+            Shutdown.CompleteAcceptedExit();
+        }
+
+        private void CancelClosing(FormClosingEventArgs e)
+        {
+            e.Cancel = true;
+            Runtime.ConnectionsService?.CancelExitPreparation();
+            Shutdown.CancelPendingExit();
+        }
+
+        private bool ConfirmExitWithOpenConnections()
+        {
+            int openConnections = CountOpenConnections();
+            int confirmation = Properties.Settings.Default.ConfirmCloseConnection;
+            if (openConnections == 0 ||
+                !(confirmation == (int)ConfirmCloseEnum.All ||
+                  (confirmation == (int)ConfirmCloseEnum.Multiple && openConnections > 1) ||
+                  confirmation == (int)ConfirmCloseEnum.Exit))
+                return true;
+
+            DialogResult result = CTaskDialog.MessageBox(this, Application.ProductName,
+                Language.ConfirmExitMainInstruction, "", "", "",
+                Language.CheckboxDoNotShowThisMessageAgain, ETaskDialogButtons.YesNo,
+                ESysIcons.Question, ESysIcons.Question);
+            if (result != DialogResult.Yes)
+                return false;
+            if (CTaskDialog.VerificationChecked)
+                Properties.Settings.Default.ConfirmCloseConnection = (int)ConfirmCloseEnum.Never;
+            return true;
+        }
+
+        internal bool HasOpenConnections => CountOpenConnections() > 0;
+
+        private int CountOpenConnections()
+        {
+            if (Runtime.WindowList == null || Runtime.WindowList.Count == 0)
+                return 0;
+
+            int openConnections = 0;
+            foreach (IDockContent dc in pnlDock.Contents)
+            {
+                if (dc is not ConnectionWindow cw || cw.Controls.Count < 1 ||
+                    cw.Controls[0] is not DockPanel dp)
+                    continue;
+                openConnections += dp.Contents.Count;
+            }
+            return openConnections;
         }
 
         #endregion
@@ -553,6 +648,10 @@ namespace mRemoteNG.UI.Forms
 
         private void TmrAutoSave_Tick(object sender, EventArgs e)
         {
+            var service = Runtime.ConnectionsService;
+            if (service.UsingDatabase && !service.HasUnsavedChanges &&
+                !service.HasPersistedConnectedState && CountOpenConnections() == 0)
+                return;
             Runtime.MessageCollector.AddMessage(MessageClass.DebugMsg, "Doing AutoSave");
             Runtime.ConnectionsService.SaveConnectionsAsync();
         }
@@ -600,7 +699,7 @@ namespace mRemoteNG.UI.Forms
                         _inMouseActivate = true;
                         break;
                     case NativeMethods.WM_ACTIVATEAPP:
-                        Control candidateTabToFocus = FromChildHandle(NativeMethods.WindowFromPoint(MousePosition))
+                        Control? candidateTabToFocus = FromChildHandle(NativeMethods.WindowFromPoint(MousePosition))
                                                ?? GetChildAtPoint(MousePosition);
                         if (candidateTabToFocus is InterfaceControl) candidateTabToFocus.Parent.Focus();
                         _inMouseActivate = false;
@@ -609,7 +708,7 @@ namespace mRemoteNG.UI.Forms
                         // Only handle this msg if it was triggered by a click
                         if (NativeMethods.LOWORD(m.WParam) == NativeMethods.WA_CLICKACTIVE)
                         {
-                            Control controlThatWasClicked = FromChildHandle(NativeMethods.WindowFromPoint(MousePosition))
+                            Control? controlThatWasClicked = FromChildHandle(NativeMethods.WindowFromPoint(MousePosition))
                                                      ?? GetChildAtPoint(MousePosition);
                             if (controlThatWasClicked != null)
                             {
@@ -709,15 +808,15 @@ namespace mRemoteNG.UI.Forms
 
         private void ActivateConnection()
         {
-            ConnectionWindow cw = pnlDock.ActiveDocument as ConnectionWindow;
-            DockPane dp = cw?.ActiveControl as DockPane;
+            ConnectionWindow? cw = pnlDock.ActiveDocument as ConnectionWindow;
+            DockPane? dp = cw?.ActiveControl as DockPane;
 
             if (dp?.ActiveContent is not ConnectionTab tab) return;
             InterfaceControl ifc = InterfaceControl.FindInterfaceControl(tab);
             if (ifc == null) return;
 
             ifc.Protocol.Focus();
-            Form conFormWindow = ifc.FindForm();
+            Form? conFormWindow = ifc.FindForm();
             ((ConnectionTab)conFormWindow)?.RefreshInterfaceController();
         }
 
@@ -829,6 +928,7 @@ namespace mRemoteNG.UI.Forms
             ShowFileMenu();
 
             pnlDock.Visible = true;
+            AppWindows.TreeForm.Activate();
         }
 
         public void ShowFileMenu()

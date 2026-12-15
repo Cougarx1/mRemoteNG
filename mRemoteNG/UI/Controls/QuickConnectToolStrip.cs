@@ -174,7 +174,7 @@ namespace mRemoteNG.UI.Controls
             }
         }
 
-        private void lblQuickConnect_Click(object sender, EventArgs e)
+        private void lblQuickConnect_Click(object? sender, EventArgs e)
         {
             _cmbQuickConnect.Focus();
         }
@@ -184,7 +184,7 @@ namespace mRemoteNG.UI.Controls
             btnQuickConnect_ButtonClick(sender, e);
         }
 
-        private void btnQuickConnect_ButtonClick(object sender, EventArgs e)
+        private void btnQuickConnect_ButtonClick(object? sender, EventArgs e)
         {
             try
             {
@@ -212,7 +212,7 @@ namespace mRemoteNG.UI.Controls
             SetQuickConnectProtocol(Converter.ProtocolToString(e.Protocol));
         }
 
-        private void btnQuickConnect_DropDownItemClicked(object sender, ToolStripItemClickedEventArgs e)
+        private void btnQuickConnect_DropDownItemClicked(object? sender, ToolStripItemClickedEventArgs e)
         {
             SetQuickConnectProtocol(e.ClickedItem.Text);
             if (string.IsNullOrEmpty(_cmbQuickConnect.Text))
@@ -235,7 +235,7 @@ namespace mRemoteNG.UI.Controls
 
         #region Connections DropDown
 
-        private void btnConnections_DropDownOpening(object sender, EventArgs e)
+        private void btnConnections_DropDownOpening(object? sender, EventArgs e)
         {
             _btnConnections.DropDownItems.Clear();
             ConnectionsTreeToMenuItemsConverter menuItemsConverter = new()
@@ -271,10 +271,10 @@ namespace mRemoteNG.UI.Controls
             _btnConnections.DropDownItems.Add(favorites);
         }
 
-        private void ConnectionsMenuItem_MouseUp(object sender, MouseEventArgs e)
+        private void ConnectionsMenuItem_MouseUp(object? sender, MouseEventArgs e)
         {
             if (e.Button != MouseButtons.Left) return;
-            ToolStripMenuItem menuItem = (ToolStripMenuItem)sender;
+            if (sender is not ToolStripMenuItem menuItem) return;
 
             switch (menuItem.Tag)
             {

@@ -140,6 +140,9 @@ namespace mRemoteNG.UI.Controls.ConnectionInfoPropertyGrid {
                 if (PropertyMode == PropertyMode.Connection) {
                     // hide any inherited properties
                     strHide.AddRange(SelectedConnectionInfo.Inheritance.GetEnabledInheritanceProperties());
+                    if (SelectedConnectionInfo.Inheritance.InheritanceActive &&
+                        SelectedConnectionInfo.Inheritance.Port)
+                        strHide.Add(nameof(ConnectionInfo.OverrideAliasPort));
 
                     // hide external provider fields
                     strHide.AddRange(SpecialExternalAddressProviderExclusions());
@@ -164,6 +167,7 @@ namespace mRemoteNG.UI.Controls.ConnectionInfoPropertyGrid {
                 } else if (PropertyMode == PropertyMode.DefaultConnection) {
                     strHide.Add(nameof(AbstractConnectionRecord.Hostname));
                     strHide.Add(nameof(AbstractConnectionRecord.Name));
+                    strHide.Add(nameof(ConnectionInfo.OverrideAliasPort));
                 }
 
                 HiddenProperties = strHide.ToArray();
@@ -356,7 +360,7 @@ namespace mRemoteNG.UI.Controls.ConnectionInfoPropertyGrid {
                 DefaultConnectionInheritance.Instance.SaveTo(Settings.Default, a => "InhDefault" + a);
         }
 
-        private void pGrid_PropertyValueChanged(object s, PropertyValueChangedEventArgs e) {
+        private void pGrid_PropertyValueChanged(object? s, PropertyValueChangedEventArgs e) {
             try {
                 UpdateConnectionInfoNode(e);
                 UpdateRootInfoNode(e);

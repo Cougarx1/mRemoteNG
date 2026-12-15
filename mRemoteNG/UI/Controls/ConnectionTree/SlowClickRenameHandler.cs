@@ -78,7 +78,7 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
                 Cancel();
         }
 
-        private void OnTimerTick(object sender, EventArgs e)
+        private void OnTimerTick(object? sender, EventArgs e)
         {
             _timer.Stop();
             if (_pendingNode != null && _pendingNode == _getSelectedNode())

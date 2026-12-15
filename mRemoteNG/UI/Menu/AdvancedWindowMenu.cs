@@ -24,7 +24,7 @@ namespace mRemoteNG.UI.Menu
             return null;
         }
 
-        public void OnDisplayChanged(object sender, EventArgs e)
+        public void OnDisplayChanged(object? sender, EventArgs e)
         {
             ResetScreenList();
             BuildAdditionalMenuItems();

@@ -65,3 +65,19 @@ System.Net.Sockets.SocketException (0x80004005): No connection could be made bec
  host specified on the remote port specified.
  The issue may be caused by improperly configured firewall rules or a
  SSH service not listening properly on the remote host.
+
+SCP path quoting
+----------------
+
+Select quoting for each transfer according to the remote SCP server:
+
+* **POSIX shell (single quotes)** is the default and prevents POSIX shell expansion.
+* **Windows cmd (double quotes)** is for servers using cmd-style path interpretation.
+* **Non-shell server (no quotes)** is only for servers that consume paths without a shell.
+
+Double quotes and no quotes can permit shell expansion on an incompatible server.
+Use only trusted paths with those choices. Do not select them to retry a failed
+POSIX transfer. No automatic fallback is made, because retrying can change the
+destination or execute shell syntax. Use SFTP when the server's shell is unknown;
+this selector has no effect on SFTP. The selection is local to this transfer window
+and is not saved in connection files.

@@ -11,7 +11,12 @@ namespace mRemoteNG.Credential
     [SupportedOSPlatform("windows")]
     public class PlaceholderCredentialRecord(IEnumerable<Guid> id) : ICredentialRecord
     {
-        public event PropertyChangedEventHandler? PropertyChanged;
+        // Placeholder records do not publish change notifications.
+        public event PropertyChangedEventHandler? PropertyChanged
+        {
+            add { }
+            remove { }
+        }
 
         public Guid Id { get; } = id.FirstOrDefault();
 

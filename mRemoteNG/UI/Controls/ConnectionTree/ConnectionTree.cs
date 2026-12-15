@@ -144,7 +144,7 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
         {
             CanExpandGetter = item =>
             {
-                ContainerInfo itemAsContainer = item as ContainerInfo;
+                ContainerInfo? itemAsContainer = item as ContainerInfo;
                 return itemAsContainer?.Children.Count > 0;
             };
             ChildrenGetter = item => ((ContainerInfo)item).Children;
@@ -236,16 +236,16 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
             oldConnectionTreeModel.PropertyChanged -= HandleCollectionPropertyChanged;
         }
 
-        private void OnPuttySessionsCollectionChanged(object sender, NotifyCollectionChangedEventArgs args)
+        private void OnPuttySessionsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs args)
         {
             RefreshObjects(GetRootPuttyNodes().ToList());
         }
 
-        private void HandleCollectionPropertyChanged(object sender, PropertyChangedEventArgs propertyChangedEventArgs)
+        private void HandleCollectionPropertyChanged(object? sender, PropertyChangedEventArgs propertyChangedEventArgs)
         {
             // for some reason property changed events are getting triggered twice for each changed property. should be just once. cant find source of duplication
             // Removed "TO DO" from above comment. Per #142 it apperas that this no longer occurs with ObjectListView 2.9.1
-            string property = propertyChangedEventArgs.PropertyName;
+            string? property = propertyChangedEventArgs.PropertyName;
             if (property != nameof(ConnectionInfo.Name)
              && property != nameof(ConnectionInfo.OpenConnections)
              && property != nameof(ConnectionInfo.Icon))
@@ -334,8 +334,8 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
             ConnectionInfo parentNode = SelectedNode ?? GetRootConnectionNode();
             DefaultConnectionInfo.Instance.SaveTo(newNode);
             DefaultConnectionInheritance.Instance.SaveTo(newNode.Inheritance);
-            ContainerInfo selectedContainer = parentNode as ContainerInfo;
-            ContainerInfo parent = selectedContainer ?? parentNode?.Parent;
+            ContainerInfo? selectedContainer = parentNode as ContainerInfo;
+            ContainerInfo? parent = selectedContainer ?? parentNode?.Parent;
             newNode.SetParent(parent);
             Expand(parent);
             SelectObject(newNode, true);
@@ -435,7 +435,7 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
             ResetColumnFiltering();
         }
 
-        private void HandleCollectionChanged(object sender, NotifyCollectionChangedEventArgs args)
+        private void HandleCollectionChanged(object? sender, NotifyCollectionChangedEventArgs args)
         {
             // disable filtering if necessary. prevents RefreshObjects from
             // throwing an exception
@@ -461,7 +461,7 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
             AutoResizeColumn(Columns[0]);
         }
 
-        private void TvConnections_AfterSelect(object sender, EventArgs e)
+        private void TvConnections_AfterSelect(object? sender, EventArgs e)
         {
             try
             {
@@ -474,7 +474,7 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
             }
         }
 
-        private void OnMouse_DoubleClick(object sender, MouseEventArgs mouseEventArgs)
+        private void OnMouse_DoubleClick(object? sender, MouseEventArgs mouseEventArgs)
         {
             if (mouseEventArgs.Clicks < 2) return;
             OLVListItem listItem = GetItemAt(mouseEventArgs.X, mouseEventArgs.Y, out _);
@@ -483,7 +483,7 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
             DoubleClickHandler.Execute(clickedNode);
         }
 
-        private void OnMouse_SingleClick(object sender, MouseEventArgs mouseEventArgs)
+        private void OnMouse_SingleClick(object? sender, MouseEventArgs mouseEventArgs)
         {
             if (mouseEventArgs.Clicks > 1) return;
             OLVListItem listItem = GetItemAt(mouseEventArgs.X, mouseEventArgs.Y, out _);
@@ -492,7 +492,7 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
             SingleClickHandler.Execute(clickedNode);
         }
 
-        private void TvConnections_CellToolTipShowing(object sender, ToolTipShowingEventArgs e)
+        private void TvConnections_CellToolTipShowing(object? sender, ToolTipShowingEventArgs e)
         {
             try
             {
@@ -514,7 +514,7 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
             }
         }
 
-        private void OnBeforeLabelEdit(object sender, LabelEditEventArgs e)
+        private void OnBeforeLabelEdit(object? sender, LabelEditEventArgs e)
         {
             if (_nodeInEditMode || sender is not ConnectionTree)
                 return;
@@ -529,7 +529,7 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
             _contextMenu.DisableShortcutKeys();
         }
 
-        private void ConnectionTree_FormatCell(object sender, FormatCellEventArgs e)
+        private void ConnectionTree_FormatCell(object? sender, FormatCellEventArgs e)
         {
             if (e.Model is not ConnectionInfo connectionInfo)
                 return;
@@ -550,7 +550,7 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
             }
         }
 
-        private void OnAfterLabelEdit(object sender, LabelEditEventArgs e)
+        private void OnAfterLabelEdit(object? sender, LabelEditEventArgs e)
         {
             if (!_nodeInEditMode)
                 return;

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -13,15 +13,15 @@ namespace mRemoteNG.App.Info
     [SupportedOSPlatform("windows")]
     public static class GeneralAppInfo
     {
-        public const string UrlHome = "https://mremoteng.org";
+        public const string UrlHome = "https://github.com/Cougarx1/mRemoteNG";
         public const string UrlDonate = "https://mremoteng.org/contribute";
         public const string UrlForum = "https://github.com/orgs/mRemoteNG/discussions";
         public const string UrlChat = "https://app.element.io/#/room/#mremoteng:matrix.org";
         public const string UrlCommunity = "https://www.reddit.com/r/mRemoteNG";
-        public const string UrlBugs = "https://github.com/mRemoteNG/mRemoteNG/issues/new";
+        public const string UrlBugs = "https://github.com/Cougarx1/mRemoteNG";
         public const string UrlDocumentation = "https://mremoteng.readthedocs.io/en/latest/";
-        public static readonly string ApplicationVersion = Application.ProductVersion;
-        public static readonly string? ProductName = Application.ProductName;
+        public static readonly string ApplicationVersion = typeof(GeneralAppInfo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
+        public const string ProductName = EditionIdentity.Product;
         public static readonly string? Copyright = (Attribute.GetCustomAttribute(Assembly.GetExecutingAssembly(), typeof(AssemblyCopyrightAttribute), false) as AssemblyCopyrightAttribute)?.Copyright;
         public static readonly string? HomePath = Path.GetDirectoryName(Assembly.GetEntryAssembly()?.Location);
 
@@ -48,19 +48,14 @@ namespace mRemoteNG.App.Info
                 details.Add($".NET CLR {Environment.Version}");
                 string detailsString = string.Join("; ", [.. details]);
 
-                return $"Mozilla/5.0 ({detailsString}) {ProductName}/{ApplicationVersion}";
+                return $"Mozilla/5.0 ({detailsString}) {ProductName}/{GetApplicationVersion()}";
             }
         }
 
         public static string PuttyPath => puttyPath;
 
-        public static Version? GetApplicationVersion()
-        {
-            string cleanedVersion = ApplicationVersion.Split(' ')[0].Replace("(", "").Replace(")", "").Replace("Build", "");
-            cleanedVersion = cleanedVersion + "." + ApplicationVersion.Split(' ')[^1].Replace(")", "");
-
-            _ = System.Version.TryParse(cleanedVersion, out Version? parsedVersion);
-            return parsedVersion;
-        }
+        public static Version GetApplicationVersion() =>
+            System.Version.Parse(typeof(GeneralAppInfo).Assembly.GetCustomAttribute<AssemblyFileVersionAttribute>()!.Version);
     }
 }
+

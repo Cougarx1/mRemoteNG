@@ -25,5 +25,10 @@ namespace mRemoteNG.Security
         public bool SaveCredentialId { get; set; }
 
         public bool SaveInheritance { get; set; }
+
+        // A closing application persists the post-disconnect state before it
+        // closes live connection windows. The in-memory sessions stay intact
+        // until the user has accepted the exit.
+        public bool ForceDisconnected { get; set; }
     }
 }

@@ -49,7 +49,7 @@ namespace mRemoteNG.Connection.Protocol
 
         #region Private Events & Handlers
 
-        private void ProcessExited(object sender, EventArgs e)
+        private void ProcessExited(object? sender, EventArgs e)
         {
             Event_Closed(this);
         }
@@ -63,9 +63,10 @@ namespace mRemoteNG.Connection.Protocol
             return PuttyProcess?.HasExited == false;
         }
 
-        public void CreatePipe(object oData)
+        public void CreatePipe(object? oData)
         {
-            string data = (string)oData;
+            if (oData is not string data || data.Length < 8)
+                throw new ArgumentException("Pipe data must include the eight-character pipe identifier.", nameof(oData));
             string random = data[..8];
             string password = data[8..];
             using NamedPipeServerStream server = CreatePipeServer($"mRemoteNGSecretPipe{random}");
@@ -166,12 +167,12 @@ namespace mRemoteNG.Connection.Protocol
                                 Runtime.MessageCollector.AddMessage(MessageClass.ErrorMsg, Language.ECPOnePasswordReadFailed + Environment.NewLine + ex.Message);
                             }
                         }
-                        else if (InterfaceControl.Info?.ExternalCredentialProvider == ExternalCredentialProvider.VaultOpenbao) {
+                        else if (InterfaceControl.Info is { ExternalCredentialProvider: ExternalCredentialProvider.VaultOpenbao } vaultInfo) {
                             try {
                                 if (InterfaceControl.Info?.VaultOpenbaoSecretEngine == VaultOpenbaoSecretEngine.SSHOTP)
                                     ExternalConnectors.VO.VaultOpenbao.ReadOtpSSH($"{InterfaceControl.Info?.VaultOpenbaoMount}", $"{InterfaceControl.Info?.VaultOpenbaoRole}", $"{InterfaceControl.Info?.Username}", $"{InterfaceControl.Info?.Hostname}", out password);
                                 else
-                                    ExternalConnectors.VO.VaultOpenbao.ReadPasswordSSH((int)InterfaceControl.Info?.VaultOpenbaoSecretEngine, InterfaceControl.Info?.VaultOpenbaoMount ?? "", InterfaceControl.Info?.VaultOpenbaoRole ?? "", InterfaceControl.Info?.Username ?? "root", out password);
+                                    ExternalConnectors.VO.VaultOpenbao.ReadPasswordSSH((int)vaultInfo.VaultOpenbaoSecretEngine, InterfaceControl.Info?.VaultOpenbaoMount ?? "", InterfaceControl.Info?.VaultOpenbaoRole ?? "", InterfaceControl.Info?.Username ?? "root", out password);
                             } catch (ExternalConnectors.VO.VaultOpenbaoException ex) {
                                 Event_ErrorOccured(this, "Secret Server Interface Error: " + ex.Message, 0);
                             }
@@ -419,7 +420,7 @@ namespace mRemoteNG.Connection.Protocol
             }
         }
 
-        protected override void Resize(object sender, EventArgs e)
+        protected override void Resize(object? sender, EventArgs e)
         {
             try
             {

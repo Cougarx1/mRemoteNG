@@ -30,7 +30,9 @@ namespace mRemoteNG.Messages.MessageWriters
             {
                 try
                 {
-                    _messageWindow.lvErrorCollector.Invoke((MethodInvoker)(() => AddToList(lvItem)));
+                    // A connection-save worker can be waiting for a bounded
+                    // close decision on the UI thread. Posting avoids a cycle.
+                    _messageWindow.lvErrorCollector.BeginInvoke((MethodInvoker)(() => AddToList(lvItem)));
                 }
                 catch (System.ComponentModel.InvalidAsynchronousStateException)
                 {

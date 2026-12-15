@@ -28,14 +28,14 @@ namespace mRemoteNG.UI.Forms
         {
             get
             {
-                ExportFormat exportFormat = cboFileFormat.SelectedItem as ExportFormat;
+                ExportFormat? exportFormat = cboFileFormat.SelectedItem as ExportFormat;
                 return exportFormat?.Format ?? SaveFormat.mRXML;
             }
             set
             {
                 foreach (object item in cboFileFormat.Items)
                 {
-                    ExportFormat exportFormat = item as ExportFormat;
+                    ExportFormat? exportFormat = item as ExportFormat;
                     if (exportFormat?.Format != value) continue;
                     cboFileFormat.SelectedItem = item;
                     break;

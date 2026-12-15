@@ -140,7 +140,7 @@ namespace mRemoteNG.UI.Controls.FilteredPropertyGrid
 
         public List<GridItem> GetVisibleGridItems()
         {
-            GridItem gridRoot = SelectedGridItem;
+            GridItem? gridRoot = SelectedGridItem;
             while (gridRoot.GridItemType != GridItemType.Root)
             {
                 gridRoot = gridRoot.Parent;
@@ -277,7 +277,7 @@ namespace mRemoteNG.UI.Controls.FilteredPropertyGrid
         /// <param name="propertyName"></param>
         public void SelectGridItem(string propertyName)
         {
-            GridItem item = GetVisibleGridItems()
+            GridItem? item = GetVisibleGridItems()
                 .FirstOrDefault(gridItem => gridItem.PropertyDescriptor?.Name == propertyName);
 
             if (item != null)
@@ -315,7 +315,7 @@ namespace mRemoteNG.UI.Controls.FilteredPropertyGrid
                 PropertyDescriptorCollection allproperties = TypeDescriptor.GetProperties(_mWrapper.SelectedObject);
                 foreach (string propertyname in _mBrowsableProperties)
                 {
-                    PropertyDescriptor property = allproperties[propertyname];
+                    PropertyDescriptor? property = allproperties[propertyname];
 
                     if (property == null)
                         throw new InvalidOperationException($"Property '{propertyname}' not found on object '{_mWrapper.GetClassName()}'");
@@ -348,7 +348,7 @@ namespace mRemoteNG.UI.Controls.FilteredPropertyGrid
                 // Remove from the list the properties that mustn't be displayed.
                 foreach (string propertyname in _mHiddenProperties)
                 {
-                    PropertyDescriptor property = _propertyDescriptors.FirstOrDefault(p => p.Name == propertyname);
+                    PropertyDescriptor? property = _propertyDescriptors.FirstOrDefault(p => p.Name == propertyname);
 
                     // Remove from the list the property
                     HideProperty(property);

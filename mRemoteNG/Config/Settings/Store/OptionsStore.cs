@@ -123,7 +123,7 @@ namespace mRemoteNG.Config.Settings.Store
         /// <summary>
         /// Retrieves a specific option by its key.
         /// </summary>
-        public async Task<OptionInfo> GetOptionByKeyAsync(string key)
+        public async Task<OptionInfo?> GetOptionByKeyAsync(string key)
         {
             if (string.IsNullOrWhiteSpace(key))
                 throw new ArgumentException("Key cannot be null or whitespace.", nameof(key));
@@ -155,7 +155,7 @@ namespace mRemoteNG.Config.Settings.Store
         /// <summary>
         /// Retrieves a specific option by its ID.
         /// </summary>
-        public async Task<OptionInfo> GetOptionByIdAsync(int id)
+        public async Task<OptionInfo?> GetOptionByIdAsync(int id)
         {
             if (id <= 0)
                 throw new ArgumentException("ID must be greater than 0.", nameof(id));
@@ -437,7 +437,7 @@ namespace mRemoteNG.Config.Settings.Store
                     using SqliteDataReader reader = cmd.ExecuteReader();
                     while (reader.Read())
                     {
-                        string statement = reader.IsDBNull(0) ? null : reader.GetString(0);
+                        string? statement = reader.IsDBNull(0) ? null : reader.GetString(0);
                         if (string.IsNullOrWhiteSpace(statement))
                             continue;
 
@@ -460,9 +460,9 @@ namespace mRemoteNG.Config.Settings.Store
                     {
                         int id = reader.GetInt32(0);
                         string key = reader.GetString(1);
-                        string value = reader.IsDBNull(2) ? null : reader.GetString(2);
-                        string category = reader.IsDBNull(3) ? null : reader.GetString(3);
-                        string description = reader.IsDBNull(4) ? null : reader.GetString(4);
+                        string? value = reader.IsDBNull(2) ? null : reader.GetString(2);
+                        string? category = reader.IsDBNull(3) ? null : reader.GetString(3);
+                        string? description = reader.IsDBNull(4) ? null : reader.GetString(4);
                         string optionType = reader.IsDBNull(5) ? "string" : reader.GetString(5);
                         string createdAt = reader.IsDBNull(6) ? DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) : reader.GetString(6);
                         string modifiedAt = reader.IsDBNull(7) ? DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) : reader.GetString(7);

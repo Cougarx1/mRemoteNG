@@ -744,7 +744,7 @@ namespace mRemoteNG.UI.Tabs
             // Draw the tabs
             Rectangle rectTabOnly = TabsRectangle;
             Rectangle rectTab;
-            MremoteNGTab tabActive = null;
+            MremoteNGTab? tabActive = null;
             g.SetClip(DrawHelper.RtlTransform(this, rectTabOnly));
             for (int i = 0; i < count; i++)
             {
@@ -777,8 +777,8 @@ namespace mRemoteNG.UI.Tabs
             }
 
             g.SetClip(DrawHelper.RtlTransform(this, rectTabOnly));
-            if (tabActive == null) return;
-            rectTab = tabActive.Rectangle.Value;
+            if (tabActive?.Rectangle is not Rectangle activeRectangle) return;
+            rectTab = activeRectangle;
             if (!rectTab.IntersectsWith(rectTabOnly)) return;
             rectTab.Intersect(rectTabOnly);
             tabActive.Rectangle = rectTab;
@@ -1005,7 +1005,7 @@ namespace mRemoteNG.UI.Tabs
             Color mouseHoverText = DockPane.DockPanel.Theme.ColorPalette.TabUnselectedHovered.Text;
 
             Color text;
-            Image image = null;
+            Image? image = null;
             Color paint;
             IImageService imageService = DockPane.DockPanel.Theme.ImageService;
             if (DockPane.ActiveContent == tab.Content)
@@ -1199,7 +1199,7 @@ namespace mRemoteNG.UI.Tabs
                                  imageSize);
         }
 
-        private void WindowList_Click(object sender, EventArgs e)
+        private void WindowList_Click(object? sender, EventArgs e)
         {
             SelectMenu.Items.Clear();
             foreach (Tab tab1 in Tabs)
@@ -1246,10 +1246,10 @@ namespace mRemoteNG.UI.Tabs
             }
         }
 
-        private void ContextMenuItem_Click(object sender, EventArgs e)
+        private void ContextMenuItem_Click(object? sender, EventArgs e)
         {
             if (!(sender is ToolStripMenuItem item)) return;
-            IDockContent content = (IDockContent)item.Tag;
+            IDockContent? content = (IDockContent?)item.Tag;
             DockPane.ActiveContent = content;
         }
 

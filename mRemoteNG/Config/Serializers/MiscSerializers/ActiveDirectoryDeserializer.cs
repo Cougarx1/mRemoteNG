@@ -122,9 +122,9 @@ namespace mRemoteNG.Config.Serializers.MiscSerializers
 
         private void DeserializeConnection(DirectoryEntry directoryEntry, ContainerInfo parentContainer)
         {
-            string displayName = Convert.ToString(directoryEntry.Properties["cn"].Value);
-            string description = Convert.ToString(directoryEntry.Properties["Description"].Value);
-            string hostName = Convert.ToString(directoryEntry.Properties["dNSHostName"].Value);
+            string? displayName = Convert.ToString(directoryEntry.Properties["cn"].Value);
+            string? description = Convert.ToString(directoryEntry.Properties["Description"].Value);
+            string? hostName = Convert.ToString(directoryEntry.Properties["dNSHostName"].Value);
 
             ConnectionInfo newConnectionInfo = new()
             {

@@ -126,7 +126,7 @@ namespace mRemoteNG.App
             }
         }
 
-        public static void ImportFromPortScan(IEnumerable<ScanHost> hosts,
+        public static int? ImportFromPortScan(IEnumerable<ScanHost> hosts,
                                               ProtocolType protocol,
                                               ContainerInfo importDestinationContainer)
         {
@@ -134,13 +134,16 @@ namespace mRemoteNG.App
             {
 	            using (Runtime.ConnectionsService.BatchedSavingContext())
 	            {
+                    int before = importDestinationContainer.Children.Count;
                     PortScanImporter importer = new(protocol);
-					importer.Import(hosts, importDestinationContainer);
+                    importer.Import(hosts, importDestinationContainer);
+                    return importDestinationContainer.Children.Count - before;
 	            }
             }
             catch (Exception ex)
             {
                 Runtime.MessageCollector.AddExceptionMessage("App.Import.ImportFromPortScan() failed.", ex);
+                return null;
             }
         }
 

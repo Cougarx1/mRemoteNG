@@ -23,6 +23,23 @@ namespace mRemoteNG.Resources.Language {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
     [global::System.Runtime.CompilerServices.CompilerGeneratedAttribute()]
     internal class Language {
+        internal static string TerminalStopFailed => ResourceManager.GetString("TerminalStopFailed", resourceCulture);
+        internal static string TerminalInvalidHost => ResourceManager.GetString("TerminalInvalidHost", resourceCulture);
+        internal static string TerminalInvalidUser => ResourceManager.GetString("TerminalInvalidUser", resourceCulture);
+        internal static string TerminalInvalidPort => ResourceManager.GetString("TerminalInvalidPort", resourceCulture);
+        internal static string TerminalSshUnavailable => ResourceManager.GetString("TerminalSshUnavailable", resourceCulture);
+        internal static string TerminalStartFailed => ResourceManager.GetString("TerminalStartFailed", resourceCulture);
+        internal static string ExternalToolQuotedExecutablePath => ResourceManager.GetString("ExternalToolQuotedExecutablePath", resourceCulture);
+        internal static string ExternalToolMissingShellValue => ResourceManager.GetString("ExternalToolMissingShellValue", resourceCulture);
+        internal static string ExternalToolAmbiguousExecutablePath => ResourceManager.GetString("ExternalToolAmbiguousExecutablePath", resourceCulture);
+        internal static string CsvColumnCountMismatch => ResourceManager.GetString("CsvColumnCountMismatch", resourceCulture);
+        internal static string ExternalToolUnsafeShellValue => ResourceManager.GetString("ExternalToolUnsafeShellValue", resourceCulture);
+        internal static string ScpPathQuoting => ResourceManager.GetString("ScpPathQuoting", resourceCulture);
+        internal static string ScpShellQuote => ResourceManager.GetString("ScpShellQuote", resourceCulture);
+        internal static string ScpDoubleQuote => ResourceManager.GetString("ScpDoubleQuote", resourceCulture);
+        internal static string ScpNoQuote => ResourceManager.GetString("ScpNoQuote", resourceCulture);
+        internal static string ScpPathQuotingHelp => ResourceManager.GetString("ScpPathQuotingHelp", resourceCulture);
+
         
         private static global::System.Resources.ResourceManager resourceMan;
         
@@ -7914,6 +7931,42 @@ namespace mRemoteNG.Resources.Language {
         internal static string Yes {
             get {
                 return ResourceManager.GetString("Yes", resourceCulture);
+            }
+        }
+
+        internal static string OverrideAliasPort {
+            get {
+                return ResourceManager.GetString("OverrideAliasPort", resourceCulture);
+            }
+        }
+
+        internal static string PropertyDescriptionOverrideAliasPort {
+            get {
+                return ResourceManager.GetString("PropertyDescriptionOverrideAliasPort", resourceCulture);
+            }
+        }
+
+        internal static string TerminalUnsupportedSshAlias {
+            get {
+                return ResourceManager.GetString("TerminalUnsupportedSshAlias", resourceCulture);
+            }
+        }
+
+        internal static string TerminalInvalidAliasTarget {
+            get {
+                return ResourceManager.GetString("TerminalInvalidAliasTarget", resourceCulture);
+            }
+        }
+
+        internal static string TerminalManagedSshPolicyUnavailable {
+            get {
+                return ResourceManager.GetString("TerminalManagedSshPolicyUnavailable", resourceCulture);
+            }
+        }
+
+        internal static string SqlAliasPortPersistenceUnsupported {
+            get {
+                return ResourceManager.GetString("SqlAliasPortPersistenceUnsupported", resourceCulture);
             }
         }
     }

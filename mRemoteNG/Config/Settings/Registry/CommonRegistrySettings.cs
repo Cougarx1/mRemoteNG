@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
 using System.Runtime.Versioning;
 using mRemoteNG.App.Info;
 using mRemoteNG.Tools.WindowsRegistry;
@@ -89,9 +89,9 @@ namespace mRemoteNG.Config.Settings.Registry
 
             string updateSubkey = WindowsRegistryInfo.Update;
 
-            AllowCheckForUpdates = regValueUtility.GetBoolValue(hive, updateSubkey, nameof(AllowCheckForUpdates), true);
-            AllowCheckForUpdatesAutomatical = regValueUtility.GetBoolValue(hive, updateSubkey, nameof(AllowCheckForUpdatesAutomatical), AllowCheckForUpdates);
-            AllowCheckForUpdatesManual = regValueUtility.GetBoolValue(hive, updateSubkey, nameof(AllowCheckForUpdatesManual), AllowCheckForUpdates);
+            AllowCheckForUpdates = !EditionIdentity.ManualUpdatesOnly && regValueUtility.GetBoolValue(hive, updateSubkey, nameof(AllowCheckForUpdates), true);
+            AllowCheckForUpdatesAutomatical = !EditionIdentity.ManualUpdatesOnly && regValueUtility.GetBoolValue(hive, updateSubkey, nameof(AllowCheckForUpdatesAutomatical), AllowCheckForUpdates);
+            AllowCheckForUpdatesManual = !EditionIdentity.ManualUpdatesOnly && regValueUtility.GetBoolValue(hive, updateSubkey, nameof(AllowCheckForUpdatesManual), AllowCheckForUpdates);
             
 
             #endregion

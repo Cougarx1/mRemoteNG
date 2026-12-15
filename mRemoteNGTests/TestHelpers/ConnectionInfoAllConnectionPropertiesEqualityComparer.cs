@@ -12,7 +12,7 @@ namespace mRemoteNGTests.TestHelpers
 				return true;
 			if ((x == null) != (y == null))
 				return false;
-			return GetHashCode(x) == GetHashCode(y);
+			return x.GetSerializableProperties().All(prop => object.Equals(prop.GetValue(x), prop.GetValue(y)));
 		}
 
 		public int GetHashCode(ConnectionInfo connectionInfo)
@@ -23,7 +23,7 @@ namespace mRemoteNGTests.TestHelpers
 			{
 				return allProperties
 					.Aggregate(17, 
-						(current, prop) => current * 23 + prop.GetValue(connectionInfo).GetHashCode());
+						(current, prop) => current * 23 + (prop.GetValue(connectionInfo)?.GetHashCode() ?? 0));
 			}
 		}
 	}

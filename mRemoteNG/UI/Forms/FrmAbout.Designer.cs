@@ -1,4 +1,4 @@
-﻿namespace mRemoteNG.UI.Forms
+namespace mRemoteNG.UI.Forms
 {
     public partial class frmAbout
     {
@@ -93,7 +93,7 @@
             lblTitle.Name = "lblTitle";
             lblTitle.Size = new System.Drawing.Size(149, 27);
             lblTitle.TabIndex = 0;
-            lblTitle.Text = "Fructus temporum";
+            lblTitle.Text = "mRemoteNG";
             lblTitle.UseCompatibleTextRendering = true;
             // 
             // lblVersion

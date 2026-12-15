@@ -101,7 +101,7 @@ namespace mRemoteNG.UI.Window
 
         #region Private Methods
 
-        private void UltraVNCSC_Load(object sender, System.EventArgs e)
+        private void UltraVNCSC_Load(object? sender, System.EventArgs e)
         {
             ApplyLanguage();
 
@@ -167,7 +167,7 @@ namespace mRemoteNG.UI.Window
         //    StartListening()
         //End Sub
 
-        private void btnDisconnect_Click(object sender, EventArgs e)
+        private void btnDisconnect_Click(object? sender, EventArgs e)
         {
             //vnc.Dispose()
             Dispose();

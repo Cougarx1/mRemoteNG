@@ -36,7 +36,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             VisibleChanged += ConnectionsPage_VisibleChanged;
         }
 
-        private void ConnectionsPage_VisibleChanged(object sender, EventArgs e)
+        private void ConnectionsPage_VisibleChanged(object? sender, EventArgs e)
         {
             if (Visible)
             {

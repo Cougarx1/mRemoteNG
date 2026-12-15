@@ -19,11 +19,21 @@ namespace mRemoteNG.UI.Window
     [SupportedOSPlatform("windows")]
     public partial class PortScanWindow
     {
+        private readonly Controls.MrngLabel _importResult = new()
+        {
+            Name = "lblImportResult",
+            Dock = DockStyle.Fill,
+            AutoEllipsis = true,
+            TextAlign = System.Drawing.ContentAlignment.MiddleLeft,
+            UseMnemonic = false
+        };
+
         #region Constructors
 
         public PortScanWindow()
         {
             InitializeComponent();
+            pnlImport.Controls.Add(_importResult, 1, 0);
             Icon = Resources.ImageConverter.GetImageAsIcon(Properties.Resources.SearchAndApps_16x);
             WindowType = WindowType.PortScan;
             DockPnl = new DockContent();
@@ -193,6 +203,7 @@ namespace mRemoteNG.UI.Window
             {
                 _scanning = true;
                 SwitchButtonText();
+                _importResult.Text = string.Empty;
                 olvHosts.Items.Clear();
 
                 IPAddress ipAddressStart = IPAddress.Parse(ipStart.Text);
@@ -279,40 +290,35 @@ namespace mRemoteNG.UI.Window
 
         private void importSelectedHosts(ProtocolType protocol)
         {
-            List<ScanHost> hosts = new();
-            foreach (ScanHost host in olvHosts.SelectedObjects)
+            var hosts = olvHosts.SelectedObjects.Cast<ScanHost>().ToArray();
+            if (hosts.Length == 0)
             {
-                hosts.Add(host);
-            }
-
-            if (hosts.Count < 1)
-            {
-                Runtime.MessageCollector.AddMessage(MessageClass.WarningMsg,
-                                                    "Could not import host(s) from port scan context menu");
+                _importResult.Text = "Select one or more result rows to import.";
                 return;
             }
 
-            ContainerInfo destinationContainer = GetDestinationContainerForImportedHosts();
-            Import.ImportFromPortScan(hosts, protocol, destinationContainer);
+            var tree = AppWindows.TreeForm?.ConnectionTree;
+            var destination = ImportDestination(tree?.SelectedNode, tree?.ConnectionTreeModel?.RootNodes.OfType<RootNodeInfo>()
+                .FirstOrDefault(node => node is not RootPuttySessionsNodeInfo));
+            if (destination == null)
+            {
+                _importResult.Text = "Open a connection source before importing.";
+                return;
+            }
+
+            int? added = Import.ImportFromPortScan(hosts, protocol, destination);
+            _importResult.Text = added switch
+            {
+                null => "Import failed. Check Connections and Notifications before retrying.",
+                0 => $"No selected rows match {protocol}. Check the protocol column.",
+                _ => $"Added {added} of {hosts.Length} to {destination.Name} in Connections ({protocol})."
+            };
         }
 
-        /// <summary>
-        /// Determines where the imported hosts will be placed
-        /// in the connection tree.
-        /// </summary>
-        private ContainerInfo GetDestinationContainerForImportedHosts()
+        internal static ContainerInfo? ImportDestination(ConnectionInfo? selected, RootNodeInfo? root)
         {
-            ConnectionInfo selectedNode = AppWindows.TreeForm.SelectedNode ?? AppWindows.TreeForm.ConnectionTree.ConnectionTreeModel.RootNodes.OfType<RootNodeInfo>().First();
-
-            // if a putty node is selected, place imported connections in the root connection node
-            if (selectedNode is RootPuttySessionsNodeInfo || selectedNode is PuttySessionInfo)
-                selectedNode = AppWindows.TreeForm.ConnectionTree.ConnectionTreeModel.RootNodes.OfType<RootNodeInfo>()
-                                      .First();
-
-            // if the selected node is a connection, use its parent container
-            ContainerInfo selectedTreeNodeAsContainer = selectedNode as ContainerInfo ?? selectedNode.Parent;
-
-            return selectedTreeNodeAsContainer;
+            if (selected is null or RootPuttySessionsNodeInfo or PuttySessionInfo) return root;
+            return selected as ContainerInfo ?? selected.Parent;
         }
 
         private void importVNCToolStripMenuItem_Click(object sender, EventArgs e)

@@ -11,6 +11,12 @@ namespace mRemoteNG.Credential
     [SupportedOSPlatform("windows")]
     public class CredentialRecordTypeConverter : TypeConverter
     {
+        public override bool CanConvertTo(ITypeDescriptorContext? context, Type? destinationType)
+        {
+            return destinationType == typeof(Guid) || destinationType == typeof(ICredentialRecord)
+                || base.CanConvertTo(context, destinationType);
+        }
+
         public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType)
         {
             return sourceType == typeof(Guid) || base.CanConvertFrom(context, sourceType);

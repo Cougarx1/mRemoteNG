@@ -9,6 +9,7 @@ using mRemoteNG.Config;
 using mRemoteNG.Connection;
 using mRemoteNG.Connection.Protocol;
 using mRemoteNG.Connection.Protocol.RDP;
+using mRemoteNG.Connection.Protocol.PowerShell;
 using mRemoteNG.Connection.Protocol.VNC;
 using mRemoteNG.Messages;
 using mRemoteNG.Properties;
@@ -94,7 +95,7 @@ namespace mRemoteNG.UI.Window
             GotFocus += ConnectionWindow_GotFocus;
         }
 
-        private void ConnectionWindow_GotFocus(object sender, EventArgs e)
+        private void ConnectionWindow_GotFocus(object? sender, EventArgs e)
         {
             TabHelper.Instance.CurrentPanel = this;
         }
@@ -179,9 +180,16 @@ namespace mRemoteNG.UI.Window
 
                 foreach (InterfaceControl iControl in controlList)
                 {
-                    iControl.Protocol.Close();
+                    if (iControl.Protocol is ProtocolPowerShell powerShell)
+                        powerShell.CloseForReconnect();
+                    else
+                        iControl.Protocol.Close();
                     initiator.OpenConnection(iControl.Info, ConnectionInfo.Force.DoNotJump);
                 }
+            }
+            catch (PowerShellReconnectException ex)
+            {
+                Runtime.MessageCollector.AddMessage(MessageClass.WarningMsg, ex.Message);
             }
             catch (Exception ex)
             {
@@ -194,7 +202,7 @@ namespace mRemoteNG.UI.Window
 
         #region Form
 
-        private void Connection_Load(object sender, EventArgs e)
+        private void Connection_Load(object? sender, EventArgs e)
         {
             ApplyTheme();
             ThemeManager.getInstance().ThemeChanged += ApplyTheme;
@@ -232,7 +240,7 @@ namespace mRemoteNG.UI.Window
         private bool _documentHandlersAdded;
         private bool _floatHandlersAdded;
 
-        private void Connection_DockStateChanged(object sender, EventArgs e)
+        private void Connection_DockStateChanged(object? sender, EventArgs e)
         {
             switch (DockState)
             {
@@ -288,7 +296,7 @@ namespace mRemoteNG.UI.Window
             cmenTabPuttySettings.Text = Language.PuttySettings;
         }
 
-        private void Connection_FormClosing(object sender, FormClosingEventArgs e)
+        private void Connection_FormClosing(object? sender, FormClosingEventArgs e)
         {
             if (!FrmMain.Default.IsClosing &&
                 (Settings.Default.ConfirmCloseConnection == (int)ConfirmCloseEnum.All & connDock.Documents.Any() ||
@@ -327,14 +335,14 @@ namespace mRemoteNG.UI.Window
 
         public new event EventHandler ResizeBegin;
 
-        private void Connection_ResizeBegin(object sender, EventArgs e)
+        private void Connection_ResizeBegin(object? sender, EventArgs e)
         {
             ResizeBegin?.Invoke(this, e);
         }
 
         public new event EventHandler ResizeEnd;
 
-        private void Connection_ResizeEnd(object sender, EventArgs e)
+        private void Connection_ResizeEnd(object? sender, EventArgs e)
         {
             ResizeEnd?.Invoke(sender, e);
         }
@@ -419,7 +427,7 @@ namespace mRemoteNG.UI.Window
 
         #region Events
 
-        private void ConnDockOnActiveContentChanged(object sender, EventArgs e)
+        private void ConnDockOnActiveContentChanged(object? sender, EventArgs e)
         {
             InterfaceControl ic = GetInterfaceControl();
             if (ic?.Info == null) return;
@@ -430,7 +438,7 @@ namespace mRemoteNG.UI.Window
 
         #region Tab Menu
 
-        private void ShowHideMenuButtons(object sender, CancelEventArgs e)
+        private void ShowHideMenuButtons(object? sender, CancelEventArgs e)
         {
             try
             {
@@ -563,7 +571,7 @@ namespace mRemoteNG.UI.Window
             try
             {
                 InterfaceControl interfaceControl = GetInterfaceControl();
-                ProtocolVNC vnc = interfaceControl?.Protocol as ProtocolVNC;
+                ProtocolVNC? vnc = interfaceControl?.Protocol as ProtocolVNC;
                 vnc?.StartFileTransfer();
             }
             catch (Exception ex)
@@ -594,7 +602,7 @@ namespace mRemoteNG.UI.Window
             try
             {
                 InterfaceControl interfaceControl = GetInterfaceControl();
-                ProtocolVNC vnc = interfaceControl?.Protocol as ProtocolVNC;
+                ProtocolVNC? vnc = interfaceControl?.Protocol as ProtocolVNC;
                 vnc?.StartChat();
             }
             catch (Exception ex)
@@ -608,7 +616,7 @@ namespace mRemoteNG.UI.Window
             try
             {
                 InterfaceControl interfaceControl = GetInterfaceControl();
-                ProtocolVNC vnc = interfaceControl?.Protocol as ProtocolVNC;
+                ProtocolVNC? vnc = interfaceControl?.Protocol as ProtocolVNC;
                 vnc?.RefreshScreen();
             }
             catch (Exception ex)
@@ -622,7 +630,7 @@ namespace mRemoteNG.UI.Window
             try
             {
                 InterfaceControl interfaceControl = GetInterfaceControl();
-                ProtocolVNC vnc = interfaceControl?.Protocol as ProtocolVNC;
+                ProtocolVNC? vnc = interfaceControl?.Protocol as ProtocolVNC;
                 vnc?.SendSpecialKeys(keys);
             }
             catch (Exception ex)
@@ -636,7 +644,7 @@ namespace mRemoteNG.UI.Window
             try
             {
                 InterfaceControl interfaceControl = GetInterfaceControl();
-                RdpProtocol rdp = interfaceControl?.Protocol as RdpProtocol;
+                RdpProtocol? rdp = interfaceControl?.Protocol as RdpProtocol;
                 rdp?.ToggleFullscreen();
             }
             catch (Exception ex)
@@ -651,7 +659,7 @@ namespace mRemoteNG.UI.Window
             try
             {
                 InterfaceControl interfaceControl = GetInterfaceControl();
-                PuttyBase puttyBase = interfaceControl?.Protocol as PuttyBase;
+                PuttyBase? puttyBase = interfaceControl?.Protocol as PuttyBase;
                 puttyBase?.ShowSettingsDialog();
             }
             catch (Exception ex)
@@ -713,7 +721,7 @@ namespace mRemoteNG.UI.Window
 
         private void CloseTabMenu()
         {
-            ConnectionTab selectedTab = (ConnectionTab)GetInterfaceControl()?.Parent;
+            ConnectionTab? selectedTab = (ConnectionTab?)GetInterfaceControl()?.Parent;
             if (selectedTab == null) return;
 
             try
@@ -728,7 +736,7 @@ namespace mRemoteNG.UI.Window
 
         private void CloseOtherTabs()
         {
-            ConnectionTab selectedTab = (ConnectionTab)GetInterfaceControl()?.Parent;
+            ConnectionTab? selectedTab = (ConnectionTab?)GetInterfaceControl()?.Parent;
             if (selectedTab == null) return;
             if (Settings.Default.ConfirmCloseConnection == (int)ConfirmCloseEnum.Multiple)
             {
@@ -764,7 +772,7 @@ namespace mRemoteNG.UI.Window
         {
             try
             {
-                ConnectionTab selectedTab = (ConnectionTab)GetInterfaceControl()?.Parent;
+                ConnectionTab? selectedTab = (ConnectionTab?)GetInterfaceControl()?.Parent;
                 if (selectedTab == null) return;
                 DockPane dockPane = selectedTab.Pane;
 
@@ -816,8 +824,15 @@ namespace mRemoteNG.UI.Window
                     return;
                 }
 
-                Invoke(new Action(() => Prot_Event_Closed(interfaceControl.Protocol)));
+                if (interfaceControl.Protocol is ProtocolPowerShell powerShell)
+                    powerShell.CloseForReconnect();
+                else
+                    Invoke(new Action(() => Prot_Event_Closed(interfaceControl.Protocol)));
                 Runtime.ConnectionInitiator.OpenConnection(interfaceControl.Info, ConnectionInfo.Force.DoNotJump);
+            }
+            catch (PowerShellReconnectException ex)
+            {
+                Runtime.MessageCollector.AddMessage(MessageClass.WarningMsg, ex.Message);
             }
             catch (Exception ex)
             {
@@ -852,12 +867,34 @@ namespace mRemoteNG.UI.Window
 
         public void Prot_Event_Closed(object sender)
         {
-            ProtocolBase protocolBase = sender as ProtocolBase;
-            if (!(protocolBase?.InterfaceControl.Parent is ConnectionTab tabPage)) return;
-            if (tabPage.Disposing || tabPage.IsDisposed) return;
-            if (IsDisposed || Disposing) return;
-            tabPage.protocolClose = true;
-            Invoke(new Action(() => tabPage.Close()));
+            if (sender is not ProtocolBase protocol || IsDisposed || Disposing || !IsHandleCreated) return;
+
+            void CloseTab()
+            {
+                if (IsDisposed || Disposing || !IsHandleCreated) return;
+                if (protocol.InterfaceControl?.Parent is not ConnectionTab tab) return;
+                if (tab.IsDisposed || tab.Disposing || tab.protocolClose) return;
+                tab.protocolClose = true;
+                tab.Close();
+            }
+
+            // Reconnect on the UI thread still closes the old tab before opening the new one.
+            if (!InvokeRequired)
+            {
+                CloseTab();
+                return;
+            }
+
+            // CloseBG can fire while the panel is disposing all its tabs. Do not block
+            // the protocol thread on a window handle that is about to be destroyed.
+            try
+            {
+                BeginInvoke((Action)CloseTab);
+            }
+            catch (InvalidOperationException) when (IsDisposed || Disposing || !IsHandleCreated)
+            {
+                // The panel was torn down between the handle check and posting the callback.
+            }
         }
 
         #endregion

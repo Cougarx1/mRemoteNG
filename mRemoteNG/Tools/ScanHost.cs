@@ -1,5 +1,8 @@
 ﻿using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
 using System.Runtime.Versioning;
 using mRemoteNG.App;
 using mRemoteNG.Connection.Protocol.Http;
@@ -37,6 +40,32 @@ namespace mRemoteNG.Tools
         public bool Https { get; set; }
         public string HostIp { get; set; } = host;
         public string HostName { get; set; } = "";
+        private string? _verifiedReverseName;
+        private string? _verifiedReverseIp;
+
+        public string ImportDestination =>
+            !string.IsNullOrWhiteSpace(_verifiedReverseName) &&
+            string.Equals(_verifiedReverseName, HostName, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(_verifiedReverseIp, HostIp, StringComparison.Ordinal)
+                ? HostName
+                : HostIp;
+
+        public void RecordForwardVerifiedReverseName(IEnumerable<IPAddress> forwardAddresses)
+        {
+            _verifiedReverseName = null;
+            _verifiedReverseIp = null;
+
+            if (forwardAddresses == null || string.IsNullOrWhiteSpace(HostName) ||
+                !IPAddress.TryParse(HostIp, out IPAddress? scannedIp) ||
+                string.Equals(HostName, HostIp, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            if (!forwardAddresses.Any(address => address.Equals(scannedIp)))
+                return;
+
+            _verifiedReverseName = HostName;
+            _verifiedReverseIp = HostIp;
+        }
 
         public string HostNameWithoutDomain
         {
@@ -85,7 +114,7 @@ namespace mRemoteNG.Tools
 
         public string VncName => BoolToYesNo(Vnc);
 
-        public string SshName => BoolToYesNo(Rdp);
+        public string SshName => BoolToYesNo(Ssh);
 
         public string TelnetName => BoolToYesNo(Telnet);
 

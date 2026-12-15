@@ -28,8 +28,9 @@ namespace mRemoteNG.Security.SymmetricEncryption
 
         public string Encrypt(string strToEncrypt, SecureString strSecret)
         {
-            if (string.IsNullOrWhiteSpace(strToEncrypt) || strSecret.Length == 0)
-                return strToEncrypt;
+            if (string.IsNullOrEmpty(strToEncrypt)) return strToEncrypt;
+            if (strSecret == null || strSecret.Length == 0)
+                throw new CryptographicException("A nonempty encryption key is required.");
 
             try
             {
@@ -58,10 +59,9 @@ namespace mRemoteNG.Security.SymmetricEncryption
             }
             catch (Exception ex)
             {
-                Runtime.MessageCollector.AddMessage(MessageClass.ErrorMsg, string.Format(Language.ErrorEncryptionFailed, ex.Message));
+                // Never substitute the caller's plaintext on encryption failure.
+                throw new EncryptionException(Language.ErrorEncryptionFailed, ex);
             }
-
-            return strToEncrypt;
         }
 
         public string Decrypt(string ciphertextBase64, SecureString password)

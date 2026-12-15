@@ -15,10 +15,13 @@ namespace mRemoteNG.Config.DataProviders
         {
             try
             {
+                // This is a user-selected file, not a path relative to a confined
+                // root. Normalize dot segments before validating the backup source.
+                fileName = Path.GetFullPath(fileName);
+                PathValidator.ValidatePathOrThrow(fileName, nameof(fileName));
+
                 if (WeDontNeedToBackup(fileName))
                     return;
-
-                PathValidator.ValidatePathOrThrow(fileName, nameof(fileName));
 
                 string backupFileName =
                     string.Format(Properties.OptionsBackupPage.Default.BackupFileNameFormat, fileName, DateTime.Now);

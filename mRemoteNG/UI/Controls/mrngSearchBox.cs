@@ -36,7 +36,7 @@ namespace mRemoteNG.UI.Controls
             Controls.Add(_pbClear);
         }
 
-        private void FocusLost(object sender, EventArgs e)
+        private void FocusLost(object? sender, EventArgs e)
         {
             if (!_showDefaultText)
                 return;
@@ -46,15 +46,15 @@ namespace mRemoteNG.UI.Controls
             _pbClear.Visible = false;
         }
 
-        private void FocusGot(object sender, EventArgs e)
+        private void FocusGot(object? sender, EventArgs e)
         {
             if (_showDefaultText)
                 Text = "";
         }
 
-        private void PbClear_Click(object sender, EventArgs e) => Text = string.Empty;
+        private void PbClear_Click(object? sender, EventArgs e) => Text = string.Empty;
 
-        private void NGSearchBox_TextChanged(object sender, EventArgs e)
+        private void NGSearchBox_TextChanged(object? sender, EventArgs e)
         {
             if (!_settingDefaultText)
             {

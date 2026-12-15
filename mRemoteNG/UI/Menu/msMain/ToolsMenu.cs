@@ -23,6 +23,9 @@ namespace mRemoteNG.UI.Menu
             Initialize();
         }
 
+        [System.Diagnostics.CodeAnalysis.MemberNotNull(
+            nameof(_mMenToolsSshTransfer), nameof(_mMenToolsUvncsc), nameof(_mMenToolsExternalApps),
+            nameof(_mMenToolsPortScan))]
         private void Initialize()
         {
             _mMenToolsSshTransfer = new ToolStripMenuItem();
@@ -86,22 +89,22 @@ namespace mRemoteNG.UI.Menu
 
         #region Tools
 
-        private void mMenToolsSSHTransfer_Click(object sender, EventArgs e)
+        private void mMenToolsSSHTransfer_Click(object? sender, EventArgs e)
         {
             AppWindows.Show(WindowType.SSHTransfer);
         }
 
-        private void mMenToolsUVNCSC_Click(object sender, EventArgs e)
+        private void mMenToolsUVNCSC_Click(object? sender, EventArgs e)
         {
             AppWindows.Show(WindowType.UltraVNCSC);
         }
 
-        private void mMenToolsExternalApps_Click(object sender, EventArgs e)
+        private void mMenToolsExternalApps_Click(object? sender, EventArgs e)
         {
             AppWindows.Show(WindowType.ExternalApps);
         }
 
-        private void mMenToolsPortScan_Click(object sender, EventArgs e)
+        private void mMenToolsPortScan_Click(object? sender, EventArgs e)
         {
             AppWindows.Show(WindowType.PortScan);
         }

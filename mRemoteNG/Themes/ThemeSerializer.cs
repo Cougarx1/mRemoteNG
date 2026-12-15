@@ -22,7 +22,7 @@ namespace mRemoteNG.Themes
             if (themeToSave.Name == null || themeToSave.Name.Contains("../") || themeToSave.Name.Contains(@"..\"))
                 throw new ArgumentException("Invalid file path");
             string oldURI = baseTheme.URI;
-            string directoryName = Path.GetDirectoryName(oldURI);
+            string? directoryName = Path.GetDirectoryName(oldURI);
             if (string.IsNullOrEmpty(directoryName))
                 throw new ArgumentException("Invalid file path");
             string toSaveURI = Path.Combine(directoryName, $"{themeToSave.Name}.vstheme");

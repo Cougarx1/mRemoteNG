@@ -1,6 +1,8 @@
 ﻿using mRemoteNG.Messages;
 using NSubstitute;
 using NUnit.Framework;
+using System.Linq;
+using System.Threading.Tasks;
 
 
 namespace mRemoteNGTests.Messages
@@ -87,6 +89,26 @@ namespace mRemoteNGTests.Messages
             _messageCollector.CollectionChanged += (sender, args) => notificationCount++;
             _messageCollector.AddMessage(msg1);
             Assert.That(notificationCount, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void ConcurrentAddsKeepEachMessageOnce()
+        {
+            IMessage shared = Substitute.For<IMessage>();
+            IMessage[] distinct = Enumerable.Range(0, 128)
+                .Select(_ => Substitute.For<IMessage>()).ToArray();
+
+            Parallel.For(0, distinct.Length, i =>
+            {
+                _messageCollector.AddMessage(shared);
+                _messageCollector.AddMessage(distinct[i]);
+            });
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(_messageCollector.Messages.Count(), Is.EqualTo(distinct.Length + 1));
+                Assert.That(_messageCollector.Messages, Is.Unique);
+            });
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.Versioning;
@@ -31,23 +31,80 @@ namespace mRemoteNG.Config.Connections
 
         public ConnectionTreeModel Load()
         {
-            IDatabaseConnector connector = DatabaseConnectorFactory.DatabaseConnectorFromSettings();
+            using IDatabaseConnector connector = DatabaseConnectorFactory.DatabaseConnectorFromSettings();
             SqlDataProvider dataProvider = new(connector);
             SqlDatabaseMetaDataRetriever metaDataRetriever = new();
-            SqlDatabaseVersionVerifier databaseVersionVerifier = new(connector);
             LegacyRijndaelCryptographyProvider cryptoProvider = new();
-            SqlConnectionListMetaData metaData = metaDataRetriever.GetDatabaseMetaData(connector) ?? HandleFirstRun(metaDataRetriever, connector);
+            SqlConnectionListMetaData metaData = metaDataRetriever.GetDatabaseMetaData(connector, allowInitialization: false)
+                ?? throw new InvalidOperationException("The database has no saved connection metadata.");
+            RequireSupportedSqlVersion(metaData.ConfVersion);
             Optional<SecureString> decryptionKey = GetDecryptionKey(metaData);
 
             if (!decryptionKey.Any())
                 throw new Exception("Could not load SQL connections");
 
-            databaseVersionVerifier.VerifyDatabaseVersion(metaData.ConfVersion);
+            bool legacy30 = metaData.ConfVersion.Equals(new Version(3, 0));
+            if (!legacy30 && !metaData.LegacyLayoutRoot && (!metaData.ConfVersion.Equals(new Version(3, 1)) ||
+                !SqlVersion30To31Upgrader.HasReadableSchema(connector)))
+                throw new InvalidOperationException("SQL connection schema is not supported.");
+            if (metaData.LegacyLayoutRoot && metaData.ConfVersion == new Version(3, 1))
+            {
+                // The legacy 3.0 -> 3.1 upgrade creates this table.
+                using var marker = connector.DbCommand("SELECT OBJECT_ID(N'dbo.tblExternalTools', N'U')");
+                if (marker.ExecuteScalar() is not int)
+                    throw new InvalidOperationException("The SQL 3.1 database layout could not be identified.");
+            }
             System.Data.DataTable dataTable = dataProvider.Load();
+            if (metaData.LegacyLayoutRoot && dataTable.Columns.Contains("OverrideAliasPort"))
+                throw new InvalidOperationException("SQL root and connection tables have different alias-port layouts.");
+            // Supply the 3.0 default only in memory. Opening a profile must
+            // never install or migrate a schema on the server.
+            if ((legacy30 || metaData.LegacyLayoutRoot) && !dataTable.Columns.Contains("OverrideAliasPort"))
+            {
+                var alias = new System.Data.DataColumn("OverrideAliasPort", typeof(bool)) { DefaultValue = false };
+                dataTable.Columns.Add(alias);
+            }
+            // Recheck after the password prompt and row read. Do not mix different revisions.
+            if (connector is MSSqlDatabaseConnector && !legacy30 && !metaData.LegacyLayoutRoot)
+            {
+                var check = metaDataRetriever.GetDatabaseMetaData(connector, allowInitialization: false);
+                if (check == null || check.Revision != metaData.Revision || check.Protected != metaData.Protected ||
+                    check.ConfVersion != metaData.ConfVersion || check.Name != metaData.Name ||
+                    check.Port != metaData.Port || check.Protocol != metaData.Protocol ||
+                    check.Export != metaData.Export || check.OverrideAliasPort != metaData.OverrideAliasPort)
+                    throw new System.Data.DBConcurrencyException("SQL changed while loading. Refresh again.");
+            }
             DataTableDeserializer deserializer = new(cryptoProvider, decryptionKey.First());
             ConnectionTreeModel connectionTree = deserializer.Deserialize(dataTable);
-            ApplyLocalConnectionProperties(connectionTree.RootNodes.First(i => i is RootNodeInfo));
+            RootNodeInfo root = (RootNodeInfo)connectionTree.RootNodes.First(i => i is RootNodeInfo);
+            ApplyRootMetadata(root, metaData);
+            if (connector is MSSqlDatabaseConnector && !legacy30 && !metaData.LegacyLayoutRoot)
+            {
+                SqlRowBaseline.SetKey(dataTable);
+                root.SqlRows = new SqlRowBaseline(dataTable,
+                    SqlRowBaseline.Project(root, dataTable, new SaveFilter()), root.PasswordString,
+                    SqlRowBaseline.Source(connector.DbConnection()));
+            }
+            ApplyLocalConnectionProperties(root);
             return connectionTree;
+        }
+
+        internal static void ApplyRootMetadata(RootNodeInfo root, SqlConnectionListMetaData metaData)
+        {
+            root.SqlLegacyLayoutViewOnly = metaData.LegacyLayoutRoot;
+            root.Name = metaData.Name;
+            if (metaData.Protocol.HasValue) root.Protocol = metaData.Protocol.Value;
+            if (metaData.Port.HasValue) root.Port = metaData.Port.Value;
+            root.OverrideAliasPort = metaData.OverrideAliasPort;
+            root.CaptureSqlRootBaseline(metaData.Name, metaData.Protected, metaData.Export,
+                metaData.ConfVersion, metaData.Port, metaData.Protocol,
+                metaData.OverrideAliasPort, metaData.Revision);
+        }
+
+        internal static void RequireSupportedSqlVersion(Version version)
+        {
+            if (version.CompareTo(new Version(3, 0)) < 0)
+                throw new InvalidOperationException("SQL versions before 3.0 require a separately validated migration.");
         }
 
         private Optional<SecureString> GetDecryptionKey(SqlConnectionListMetaData metaData)
@@ -80,10 +137,5 @@ namespace mRemoteNG.Config.Connections
                 });
         }
 
-        private SqlConnectionListMetaData HandleFirstRun(SqlDatabaseMetaDataRetriever metaDataRetriever, IDatabaseConnector connector)
-        {
-	        metaDataRetriever.WriteDatabaseMetaData(new RootNodeInfo(RootNodeType.Connection), connector);
-	        return metaDataRetriever.GetDatabaseMetaData(connector);
-		}
     }
 }

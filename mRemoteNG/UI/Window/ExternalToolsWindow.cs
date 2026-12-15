@@ -133,7 +133,7 @@ namespace mRemoteNG.UI.Window
 
         private void UpdateEditorControls()
         {
-            ExternalTool selectedTool = _currentlySelectedExternalTools.FirstOrDefault();
+            ExternalTool? selectedTool = _currentlySelectedExternalTools.FirstOrDefault();
 
             DisplayNameTextBox.Text = selectedTool?.DisplayName;
             FilenameTextBox.Text = selectedTool?.FileName;
@@ -163,7 +163,7 @@ namespace mRemoteNG.UI.Window
 
         #region Event Handlers
 
-        private void CurrentlySelectedExternalToolsOnCollectionUpdated(object sender,
+        private void CurrentlySelectedExternalToolsOnCollectionUpdated(object? sender,
                                                                        CollectionUpdatedEventArgs<ExternalTool>
                                                                            collectionUpdatedEventArgs)
         {
@@ -216,7 +216,7 @@ namespace mRemoteNG.UI.Window
                     Runtime.ExternalToolsService.ExternalTools.Remove(externalTool);
                 }
 
-                ExternalTool firstDeletedNode = _currentlySelectedExternalTools.FirstOrDefault();
+                ExternalTool? firstDeletedNode = _currentlySelectedExternalTools.FirstOrDefault();
                 int oldSelectedIndex = ToolsListObjView.IndexOf(firstDeletedNode);
                 _currentlySelectedExternalTools.Clear();
                 UpdateToolsListObjView();
@@ -263,7 +263,7 @@ namespace mRemoteNG.UI.Window
 
         private void PropertyControl_ChangedOrLostFocus(object sender, EventArgs e)
         {
-            ExternalTool selectedTool = _currentlySelectedExternalTools.FirstOrDefault();
+            ExternalTool? selectedTool = _currentlySelectedExternalTools.FirstOrDefault();
             if (selectedTool == null)
                 return;
 
@@ -298,7 +298,7 @@ namespace mRemoteNG.UI.Window
                                                       Language.FilterAll, "*.*");
                     if (browseDialog.ShowDialog() != DialogResult.OK)
                         return;
-                    ExternalTool selectedItem = _currentlySelectedExternalTools.FirstOrDefault();
+                    ExternalTool? selectedItem = _currentlySelectedExternalTools.FirstOrDefault();
                     if (selectedItem == null)
                         return;
                     selectedItem.FileName = browseDialog.FileName;
@@ -319,7 +319,7 @@ namespace mRemoteNG.UI.Window
                 {
                     if (browseDialog.ShowDialog() != DialogResult.OK)
                         return;
-                    ExternalTool selectedItem = _currentlySelectedExternalTools.FirstOrDefault();
+                    ExternalTool? selectedItem = _currentlySelectedExternalTools.FirstOrDefault();
                     if (selectedItem == null)
                         return;
                     selectedItem.WorkingDir = browseDialog.SelectedPath;

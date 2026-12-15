@@ -1,5 +1,5 @@
 ﻿using System.Linq;
-using System.Security;
+using System.Data;
 using mRemoteNG.Config.Serializers.ConnectionSerializers.Sql;
 using mRemoteNG.Connection;
 using mRemoteNG.Security;
@@ -22,7 +22,7 @@ public class DataTableSerializerTests
         _dataTableSerializer = new DataTableSerializer(
             _saveFilter,
             new LegacyRijndaelCryptographyProvider(),
-            new SecureString());
+            "synthetic-test-key".ConvertToSecureString());
     }
 
     [Test]
@@ -119,6 +119,31 @@ public class DataTableSerializerTests
     {
         var dataTable = _dataTableSerializer.Serialize(new ConnectionInfo());
         Assert.That(dataTable.Rows.Count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void ExplicitPort22IntentIsStoredSeparatelyFromThePort()
+    {
+        var connection = new ConnectionInfo { Port = 22, OverrideAliasPort = true };
+        connection.Inheritance.TurnOffInheritanceCompletely();
+
+        DataTable table = _dataTableSerializer.Serialize(connection);
+
+        Assert.That(table.Rows[0]["Port"], Is.EqualTo(22));
+        Assert.That(table.Rows[0]["OverrideAliasPort"], Is.True);
+        Assert.That(_dataTableSerializer.Version, Is.EqualTo(new System.Version(3, 1)));
+    }
+
+    [Test]
+    public void MissingOrInvalidPortIntentColumnIsRejectedBeforeSerialization()
+    {
+        DataTable oldTable = _dataTableSerializer.Serialize(new ConnectionInfo()).Copy();
+        oldTable.Columns.Remove("OverrideAliasPort");
+        Assert.Throws<DataException>(() => _dataTableSerializer.SetSourceDataTable(oldTable));
+
+        oldTable.Columns.Add("OverrideAliasPort", typeof(int));
+        oldTable.Rows[0]["OverrideAliasPort"] = 2;
+        Assert.Throws<DataException>(() => _dataTableSerializer.SetSourceDataTable(oldTable));
     }
 
 

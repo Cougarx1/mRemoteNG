@@ -1,5 +1,7 @@
 ﻿using System.Data;
 using mRemoteNG.Config.DatabaseConnectors;
+using System.Data.Common;
+using System;
 using mRemoteNG.Messages;
 using mRemoteNG.App;
 using MySql.Data.MySqlClient;
@@ -22,58 +24,79 @@ namespace mRemoteNG.Config.DataProviders
                 OpenConnection();
             System.Data.Common.DbDataReader dbDataReader = dbQuery.ExecuteReader(CommandBehavior.CloseConnection);
 
-            if (dbDataReader.HasRows)
-                dataTable.Load(dbDataReader);
+            // Retain the database schema even for an empty connection table so
+            // the SQL version/column gate can detect a missing marker column.
+            dataTable.Load(dbDataReader);
             dbDataReader.Close();
             return dataTable;
         }
 
-        public void Save(DataTable dataTable)
+        public void Save(DataTable dataTable) => Save(dataTable, null);
+
+        public void Save(DataTable dataTable, DbTransaction? sharedTransaction)
         {
             if (DbUserIsReadOnly())
             {
                 Runtime.MessageCollector.AddMessage(MessageClass.InformationMsg, "Trying to save connections but the SQL read only checkbox is checked, aborting!");
-                return;
+                throw new InvalidOperationException("SQL connection saving is read only.");
             }
 
             if (!DatabaseConnector.IsConnected)
+            {
+                if (sharedTransaction != null)
+                    throw new InvalidOperationException("The shared SQL transaction connection is closed.");
                 OpenConnection();
-            if (DatabaseConnector.GetType() == typeof(MSSqlDatabaseConnector))
-            {
-                SqlConnection sqlConnection = (SqlConnection)DatabaseConnector.DbConnection();
-                using SqlTransaction transaction = sqlConnection.BeginTransaction(System.Data.IsolationLevel.Serializable);
-                using SqlCommand sqlCommand = new();
-                sqlCommand.Connection = sqlConnection;
-                sqlCommand.Transaction = transaction;
-                sqlCommand.CommandText = "SELECT * FROM tblCons";
-                using SqlDataAdapter dataAdapter = new();
-                dataAdapter.SelectCommand = sqlCommand;
-
-                SqlCommandBuilder builder = new(dataAdapter)
-                {
-                    // Avoid optimistic concurrency, check if it is necessary.
-                    ConflictOption = ConflictOption.OverwriteChanges
-                };
-
-                dataAdapter.UpdateCommand = builder.GetUpdateCommand();
-                dataAdapter.DeleteCommand = builder.GetDeleteCommand();
-                dataAdapter.InsertCommand = builder.GetInsertCommand();
-                dataAdapter.Update(dataTable);
-                transaction.Commit();
             }
-            else if (DatabaseConnector.GetType() == typeof(MySqlDatabaseConnector))
+            DbTransaction? ownedTransaction = sharedTransaction == null
+                ? DatabaseConnector.DbConnection().BeginTransaction(IsolationLevel.Serializable)
+                : null;
+            DbTransaction transaction = sharedTransaction ?? ownedTransaction!;
+            try
             {
-                MySqlConnection dbConnection = (MySqlConnection) DatabaseConnector.DbConnection();
-                using MySqlTransaction transaction = dbConnection.BeginTransaction(System.Data.IsolationLevel.Serializable);
-                using MySqlCommand sqlCommand = new();
-                sqlCommand.Connection = dbConnection;
-                sqlCommand.Transaction = transaction;
-                sqlCommand.CommandText = "SELECT * FROM tblCons";
-                using MySqlDataAdapter dataAdapter = new(sqlCommand);
-                dataAdapter.UpdateBatchSize = 1000;
-                using MySqlCommandBuilder cb = new(dataAdapter);
-                dataAdapter.Update(dataTable);
-                transaction.Commit();
+                if (DatabaseConnector.GetType() == typeof(MSSqlDatabaseConnector))
+                {
+                    SqlTransaction sqlTransaction = transaction as SqlTransaction ??
+                        throw new InvalidOperationException("SQL Server transaction type mismatch.");
+                    SqlConnection sqlConnection = (SqlConnection)DatabaseConnector.DbConnection();
+                    using SqlCommand sqlCommand = new("SELECT * FROM tblCons", sqlConnection, sqlTransaction);
+                    using SqlDataAdapter dataAdapter = new(sqlCommand);
+                    using SqlCommandBuilder builder = new(dataAdapter)
+                    {
+                        // Reject stale snapshots instead of overwriting a
+                        // destination changed by another SQL writer.
+                        ConflictOption = ConflictOption.CompareAllSearchableValues
+                    };
+                    dataAdapter.UpdateCommand = builder.GetUpdateCommand();
+                    dataAdapter.DeleteCommand = builder.GetDeleteCommand();
+                    dataAdapter.InsertCommand = builder.GetInsertCommand();
+                    dataAdapter.UpdateCommand.Transaction = sqlTransaction;
+                    dataAdapter.DeleteCommand.Transaction = sqlTransaction;
+                    dataAdapter.InsertCommand.Transaction = sqlTransaction;
+                    dataAdapter.Update(dataTable);
+                }
+                else if (DatabaseConnector.GetType() == typeof(MySqlDatabaseConnector))
+                {
+                    MySqlTransaction mySqlTransaction = transaction as MySqlTransaction ??
+                        throw new InvalidOperationException("MySQL transaction type mismatch.");
+                    MySqlConnection dbConnection = (MySqlConnection)DatabaseConnector.DbConnection();
+                    using MySqlCommand sqlCommand = new("SELECT * FROM tblCons", dbConnection, mySqlTransaction);
+                    using MySqlDataAdapter dataAdapter = new(sqlCommand) { UpdateBatchSize = 1000 };
+                    using MySqlCommandBuilder builder = new(dataAdapter);
+                    dataAdapter.UpdateCommand = builder.GetUpdateCommand();
+                    dataAdapter.DeleteCommand = builder.GetDeleteCommand();
+                    dataAdapter.InsertCommand = builder.GetInsertCommand();
+                    dataAdapter.UpdateCommand.Transaction = mySqlTransaction;
+                    dataAdapter.DeleteCommand.Transaction = mySqlTransaction;
+                    dataAdapter.InsertCommand.Transaction = mySqlTransaction;
+                    dataAdapter.Update(dataTable);
+                }
+                else throw new NotSupportedException("Unsupported SQL connection backend.");
+
+                ownedTransaction?.Commit();
+            }
+            finally
+            {
+                ownedTransaction?.Dispose();
             }
         }
 

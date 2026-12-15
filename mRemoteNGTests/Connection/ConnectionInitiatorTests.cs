@@ -5,6 +5,7 @@ using mRemoteNG.Connection;
 using mRemoteNG.Connection.Protocol;
 using mRemoteNG.Messages;
 using NUnit.Framework;
+using mRemoteNG.Resources.Language;
 
 namespace mRemoteNGTests.Connection
 {
@@ -29,7 +30,7 @@ namespace mRemoteNGTests.Connection
         }
 
         [Test]
-        public void OpenConnection_WithEmptyHostname_AddsErrorMessage()
+        public void OpenConnection_WithEmptyHostname_AddsWarningMessage()
         {
             // Arrange
             var connectionInfo = new ConnectionInfo
@@ -43,13 +44,13 @@ namespace mRemoteNGTests.Connection
             _connectionInitiator.OpenConnection(connectionInfo);
 
             // Assert - poll for message with timeout
-            var foundMessage = WaitForMessage(MessageClass.ErrorMsg, timeoutMs: 1000);
-            Assert.That(foundMessage, Is.Not.Null, "Expected an error message to be added");
-            Assert.That(foundMessage.Text, Is.EqualTo("Cannot open connection: No hostname specified!"));
+            var foundMessage = WaitForMessage(MessageClass.WarningMsg, timeoutMs: 1000);
+            Assert.That(foundMessage, Is.Not.Null, "Expected a missing-hostname warning to be added");
+            Assert.That(foundMessage.Text, Is.EqualTo(Language.ConnectionOpenFailedNoHostname));
         }
 
         [Test]
-        public void OpenConnection_WithNullHostname_AddsErrorMessage()
+        public void OpenConnection_WithNullHostname_AddsWarningMessage()
         {
             // Arrange
             var connectionInfo = new ConnectionInfo
@@ -63,9 +64,9 @@ namespace mRemoteNGTests.Connection
             _connectionInitiator.OpenConnection(connectionInfo);
 
             // Assert - poll for message with timeout
-            var foundMessage = WaitForMessage(MessageClass.ErrorMsg, timeoutMs: 1000);
-            Assert.That(foundMessage, Is.Not.Null, "Expected an error message to be added");
-            Assert.That(foundMessage.Text, Is.EqualTo("Cannot open connection: No hostname specified!"));
+            var foundMessage = WaitForMessage(MessageClass.WarningMsg, timeoutMs: 1000);
+            Assert.That(foundMessage, Is.Not.Null, "Expected a missing-hostname warning to be added");
+            Assert.That(foundMessage.Text, Is.EqualTo(Language.ConnectionOpenFailedNoHostname));
         }
 
         [Test]
@@ -87,7 +88,7 @@ namespace mRemoteNGTests.Connection
 
             // Assert
             var hostnameErrors = _messageCollector.Messages
-                .Where(m => m.Text == "Cannot open connection: No hostname specified!")
+                .Where(m => m.Text == Language.ConnectionOpenFailedNoHostname)
                 .ToList();
 
             Assert.That(hostnameErrors, Is.Empty, 

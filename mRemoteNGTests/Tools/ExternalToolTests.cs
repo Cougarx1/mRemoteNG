@@ -34,15 +34,11 @@ namespace mRemoteNGTests.Tools
                 "SetProcessProperties",
                 BindingFlags.NonPublic | BindingFlags.Instance
             );
-            setProcessPropertiesMethod?.Invoke(externalTool, new object[] { process, connectionInfo });
+            setProcessPropertiesMethod!.Invoke(externalTool, new object[] { process, connectionInfo });
 
             // Assert
-            // The arguments should contain the password with the equals sign
-            // It may be escaped (e.g., Z-3^=Wv99/Aq), but should not be split
-            Assert.That(process.StartInfo.Arguments, Does.Contain("Z-3"));
-            Assert.That(process.StartInfo.Arguments, Does.Contain("Wv99/Aq"));
-            // The equals sign should be present (possibly escaped as ^=)
-            Assert.That(process.StartInfo.Arguments, Does.Match("Z-3.=Wv99/Aq"));
+            Assert.That(process.StartInfo.ArgumentList,
+                Is.EqualTo(new[] { "-u", "testuser", "-p", "Z-3=Wv99/Aq", "-h", "testhost" }));
         }
 
         [Test]
@@ -69,12 +65,11 @@ namespace mRemoteNGTests.Tools
                 "SetProcessProperties",
                 BindingFlags.NonPublic | BindingFlags.Instance
             );
-            setProcessPropertiesMethod?.Invoke(externalTool, new object[] { process, connectionInfo });
+            setProcessPropertiesMethod!.Invoke(externalTool, new object[] { process, connectionInfo });
 
             // Assert
-            // The password should be present in the arguments (possibly escaped)
-            Assert.That(process.StartInfo.Arguments, Does.Contain("P@ss"));
-            Assert.That(process.StartInfo.Arguments, Does.Contain("W0rd"));
+            Assert.That(process.StartInfo.ArgumentList,
+                Is.EqualTo(new[] { "-p", "P@ss=W0rd!" }));
         }
 
         [Test]
@@ -102,15 +97,11 @@ namespace mRemoteNGTests.Tools
                 "SetProcessProperties",
                 BindingFlags.NonPublic | BindingFlags.Instance
             );
-            setProcessPropertiesMethod?.Invoke(externalTool, new object[] { process, connectionInfo });
+            setProcessPropertiesMethod!.Invoke(externalTool, new object[] { process, connectionInfo });
 
             // Assert
-            var arguments = process.StartInfo.Arguments;
-            Assert.That(arguments, Does.Contain("myhost.com"));
-            Assert.That(arguments, Does.Contain("8080"));
-            Assert.That(arguments, Does.Contain("admin"));
-            Assert.That(arguments, Does.Contain("TestPass"));
-            Assert.That(arguments, Does.Contain("123"));
+            Assert.That(process.StartInfo.ArgumentList,
+                Is.EqualTo(new[] { "--host", "myhost.com", "--port", "8080", "--user", "admin", "--pass", "TestPass=123" }));
         }
 
         [Test]
@@ -136,15 +127,30 @@ namespace mRemoteNGTests.Tools
                 "SetProcessProperties",
                 BindingFlags.NonPublic | BindingFlags.Instance
             );
-            setProcessPropertiesMethod?.Invoke(externalTool, new object[] { process, connectionInfo });
+            setProcessPropertiesMethod!.Invoke(externalTool, new object[] { process, connectionInfo });
 
             // Assert - When not elevated, arguments should be in ArgumentList
             if (!externalTool.RunElevated)
             {
                 Assert.That(process.StartInfo.ArgumentList.Count, Is.GreaterThan(0));
                 // Arguments with spaces should be preserved in ArgumentList
-                Assert.That(process.StartInfo.ArgumentList, Does.Contain("test host").Or.Contain("--host"));
+                Assert.That(process.StartInfo.ArgumentList, Is.EqualTo(new[] { "--host", "test host", "--user", "user name" }));
             }
+        }
+
+        [TestCase("two words")]
+        [TestCase("a\" --other-argument injected")]
+        [TestCase(@"C:\folder\with spaces\")]
+        [TestCase("%!^<>&|()")]
+        public void ReplacementIsPassedAsOneLiteralArgument(string password)
+        {
+            var connection = new ConnectionInfo { Password = password };
+            var tool = new ExternalTool { FileName = "test.exe", Arguments = "--password %PASSWORD% --end" };
+            using var process = new Process();
+            typeof(ExternalTool).GetMethod("SetProcessProperties", BindingFlags.NonPublic | BindingFlags.Instance)!
+                .Invoke(tool, new object[] { process, connection });
+            Assert.That(process.StartInfo.ArgumentList, Is.EqualTo(new[] { "--password", password, "--end" }));
+            Assert.That(process.StartInfo.Arguments, Is.Empty);
         }
 
         [Test]
@@ -166,7 +172,7 @@ namespace mRemoteNGTests.Tools
                 BindingFlags.NonPublic | BindingFlags.Instance
             );
             
-            Assert.DoesNotThrow(() => setProcessPropertiesMethod?.Invoke(externalTool, new object[] { process, connectionInfo }));
+            Assert.DoesNotThrow(() => setProcessPropertiesMethod!.Invoke(externalTool, new object[] { process, connectionInfo }));
         }
 
         [Test]
@@ -189,7 +195,7 @@ namespace mRemoteNGTests.Tools
             );
 
             var ex = Assert.Throws<TargetInvocationException>(() => 
-                setProcessPropertiesMethod?.Invoke(externalTool, new object[] { process, connectionInfo }));
+                setProcessPropertiesMethod!.Invoke(externalTool, new object[] { process, connectionInfo }));
             Assert.That(ex.InnerException, Is.TypeOf<ArgumentException>());
         }
 
@@ -212,7 +218,7 @@ namespace mRemoteNGTests.Tools
                 "SetProcessProperties",
                 BindingFlags.NonPublic | BindingFlags.Instance
             );
-            setProcessPropertiesMethod?.Invoke(externalTool, new object[] { process, connectionInfo });
+            setProcessPropertiesMethod!.Invoke(externalTool, new object[] { process, connectionInfo });
 
             // Assert
             Assert.That(process.StartInfo.UseShellExecute, Is.True);
@@ -238,7 +244,7 @@ namespace mRemoteNGTests.Tools
                 "SetProcessProperties",
                 BindingFlags.NonPublic | BindingFlags.Instance
             );
-            setProcessPropertiesMethod?.Invoke(externalTool, new object[] { process, connectionInfo });
+            setProcessPropertiesMethod!.Invoke(externalTool, new object[] { process, connectionInfo });
 
             // Assert
             Assert.That(process.StartInfo.UseShellExecute, Is.False);

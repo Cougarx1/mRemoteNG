@@ -31,15 +31,15 @@ namespace mRemoteNG.Config.Import
                         foreach (string sub in key.GetSubKeyNames())
                         {
                             if (sub.EndsWith("Default%20Settings")) continue;
-                            using RegistryKey subkey = key.OpenSubKey(sub);
-                            string Hostname = subkey.GetValue("HostName") as string;
+                            using RegistryKey? subkey = key.OpenSubKey(sub);
+                            string? Hostname = subkey.GetValue("HostName") as string;
                             string connName = subkey.Name[(key.Name.Length + 1)..];
                             if (!string.IsNullOrEmpty(Hostname))
                             {
                                 int Port = 22;
                                 string Username = string.Empty;
 
-                                string ProtocolType = subkey.GetValue("Protocol") as string;
+                                string? ProtocolType = subkey.GetValue("Protocol") as string;
                                 Connection.Protocol.ProtocolType Protocol = Connection.Protocol.ProtocolType.SSH2;
                                 if (ProtocolType == "raw")
                                 {

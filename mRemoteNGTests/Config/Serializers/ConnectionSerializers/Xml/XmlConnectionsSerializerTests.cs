@@ -6,9 +6,11 @@ using mRemoteNG.Tree;
 using mRemoteNG.Tree.Root;
 using NUnit.Framework;
 using System.Linq;
+using System;
 using System.Xml;
 using System.Xml.Linq;
 using mRemoteNG.Config.Serializers.ConnectionSerializers.Xml;
+using mRemoteNG.Connection.Protocol;
 
 namespace mRemoteNGTests.Config.Serializers.ConnectionSerializers.Xml;
 
@@ -70,6 +72,76 @@ public class XmlConnectionsSerializerTests
         var xdoc = XDocument.Parse(serializedConnections);
         var attributeValue = xdoc.Root?.Element("Node")?.Attribute(attributeName)?.Value;
         Assert.That(attributeValue, Is.EqualTo(expectedValue));
+    }
+
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public void EnhancedModeIsIndependentOfUseVmId(bool useVmId, bool enhancedMode)
+    {
+        var connection = new ConnectionInfo { UseVmId = useVmId, UseEnhancedMode = enhancedMode };
+        var xml = XDocument.Parse(_serializer.Serialize(connection));
+        Assert.That((bool)xml.Root.Element("Node").Attribute("UseEnhancedMode"), Is.EqualTo(enhancedMode));
+        Assert.That((bool)xml.Root.Element("Node").Attribute("UseVmId"), Is.EqualTo(useVmId));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void TerminalAliasPortChoiceRoundTripsAsOptionalAttribute(bool overrideAliasPort)
+    {
+        var connection = new ConnectionInfo
+        {
+            Name = "terminal",
+            Protocol = ProtocolType.Terminal,
+            Port = 22,
+            OverrideAliasPort = overrideAliasPort
+        };
+
+        var serialized = _serializer.Serialize(connection);
+        var xml = XDocument.Parse(serialized);
+        var attribute = xml.Root?.Element("Node")?.Attribute("OverrideAliasPort");
+        var deserializer = new XmlConnectionsDeserializer(
+            () => _connectionTreeModel.RootNodes.OfType<RootNodeInfo>().First().PasswordString.ConvertToSecureString());
+        var restored = deserializer.Deserialize(serialized).GetRecursiveChildList().Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(xml.Root?.Attribute("ConfVersion")?.Value,
+                Is.EqualTo(overrideAliasPort ? "2.9" : "2.8"));
+            Assert.That(attribute?.Value, Is.EqualTo(overrideAliasPort ? "true" : null));
+            Assert.That(restored.OverrideAliasPort, Is.EqualTo(overrideAliasPort));
+            Assert.That(restored.Port, Is.EqualTo(22));
+        });
+    }
+
+    [Test]
+    public void RootAliasPortChoiceRoundTripsInVersion29()
+    {
+        var root = _connectionTreeModel.RootNodes.OfType<RootNodeInfo>().First();
+        root.OverrideAliasPort = true;
+        var serialized = _serializer.Serialize(_connectionTreeModel);
+        var xml = XDocument.Parse(serialized);
+        var deserializer = new XmlConnectionsDeserializer(
+            () => root.PasswordString.ConvertToSecureString());
+        var restored = deserializer.Deserialize(serialized).RootNodes.OfType<RootNodeInfo>().First();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(xml.Root?.Attribute("ConfVersion")?.Value, Is.EqualTo("2.9"));
+            Assert.That(xml.Root?.Attribute("OverrideAliasPort")?.Value, Is.EqualTo("true"));
+            Assert.That(restored.OverrideAliasPort, Is.True);
+        });
+    }
+
+    [Test]
+    public void SelectedChildCannotDropInheritedAliasPortIntentFromOmittedParent()
+    {
+        var parent = new ContainerInfo { OverrideAliasPort = true, Port = 22 };
+        var child = new ConnectionInfo { Name = "terminal", Protocol = ProtocolType.Terminal, Port = 22 };
+        parent.AddChild(child);
+        child.Inheritance.Port = true;
+
+        Assert.That(child.OverrideAliasPort, Is.True);
+        Assert.Throws<InvalidOperationException>(() => _serializer.Serialize(child));
     }
 
     private ConnectionTreeModel SetupConnectionTreeModel()

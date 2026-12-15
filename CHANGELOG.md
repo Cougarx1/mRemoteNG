@@ -2,6 +2,57 @@
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.1.0] · Praetorian Systems Edition
+
+Use local XML or a compatible SQL Server 3.1 database with revision and alias-port metadata. Saving requires write permission and Read only must be off. Legacy 3.0 and reduced 3.1 or 3.2 layouts open for viewing only. Opening a source does not migrate it. MySQL is in development and outside 1.1.0 support.
+
+SQL saves preserve changes made to other records and report conflicting changes to the same record. If a conflict occurs, export a private recovery copy before reloading and reapplying your edits. Older writers may lack these checks. Validation covered two application processes using disposable SQL Server LocalDB. Separate desktop installations on a LAN, certificate negotiation over TCP and recovery during actual Windows sign-out remain unverified.
+
+Newly saved SQL login passwords use Windows user protection. Shared destination, gateway and proxy passwords use the legacy format. With the default root password, database readers can recover those passwords. Restrict database access to trusted users and avoid storing shared credentials.
+
+The default color, gateway inheritance, drive redirection and OpenBao settings load on startup. During a blocked save, export a recovery copy and stay open. Windows session end attempts a private session-recovery XML file in the settings directory when edits are pending. A forced termination can prevent that copy. Open recovery files separately and review them before merging changes.
+
+**Known issue for 1.1.0** — WebView2 can keep temporary browser files open during cleanup. Some files may remain. A fix is scheduled for a subsequent maintenance release.
+
+### Added
+
+- Praetorian Systems branding, a dedicated Windows profile and an x64 installer with Start menu integration.
+- Recovery export for unsaved edits. The application keeps the original source separate and asks before discarding changes.
+- Windows user protection for newly saved SQL login passwords. Shared connection records still use legacy protection.
+
+### Improved
+
+- Search and Quick Connect remain usable with active sessions. Delete opens the connection confirmation, and the close-panel warning preference survives restarts.
+- Pending SQL edits are protected during refresh and Options changes. View-only sources give additional context when saving is refused.
+- Port Scan Import reports the destination and number of selected rows added. Select a matching protocol before importing.
+
+### Fixed
+
+- Test Connection now runs from the button with pending server, authentication, database and certificate settings. It reports the result without applying changes.
+- Empty database fields default to mRemoteNG. Custom names are preserved.
+- The running application and Start shortcut share a Windows taskbar ID. The shortcut and Installed apps use the embedded mRemoteNG icon. Splash and About display version 1.1.0 and the edition.
+- Closing a panel with multiple active tabs no longer makes a background protocol callback wait on a window that is being destroyed.
+
+### Additional fixes
+- External-tool executable filenames containing a double quote are refused before resolution or launch, including elevation and quotes introduced by substitutions. Remove quotes pasted by "Copy as path"; unquoted paths containing spaces remain supported. This prevents quoted cmd/batch targets from bypassing shell protection.
+- External-tool executable filenames starting or ending with any Unicode whitespace, or ending with a dot, are refused before launch, including elevation. This prevents whitespace trimming and filename normalization from bypassing cmd/batch classification. Remove surrounding whitespace and trailing dots from the tool definition. Missing guarded substitutions now report a separate static error.
+- Legacy CSV inheritance-tail order is repaired independently of the merged redirect header, including older nightlies from 2021-12-25 through 2023-03-11.
+- External tools using cmd.exe or batch wrappers now refuse substituted values containing shell metacharacters or quotes before launch, unless the existing explicit `%!VAR%` opt-out is used. The `%-VAR%` prefix still retains shell protection. Direct executables continue to receive literal arguments.
+- Empty variable-only external-tool arguments are omitted. Expanded values containing several switches remain a single argument: move each switch into the tool template instead of storing multiple switches in one connection field.
+- SCP transfers now offer per-transfer POSIX, Windows cmd, and non-shell path quoting. POSIX remains the default; no automatic quoting fallback is performed. Use SFTP if the server's shell is unknown. Windows and POSIX server interoperability still requires live validation.
+- CSV imports repair the known legacy merged redirect header and inheritance column order. Ambiguous rows with extra unquoted delimiters are rejected rather than shifting secrets into other fields.
+- CSV exports preserve semicolons, quotes and newlines with CSV quoting. New exports quote the Name header to distinguish this format from historical files whose quotes were literal. Older mRemoteNG readers load these exports with blank connection names. A spreadsheet re-save that removes the quotes around the Name header makes quoted values import as literal text (for example, doubled quotes can become part of a password); embedded semicolons instead cause a column-count error. Preserve the quoted header and do not round-trip these files through a tool that removes it. Use XML when exchanging files with older versions.
+- Backup creation normalizes dot segments in its source path before validation. The existing FileDataProvider path policy is unchanged.
+- Enhanced-mode XML serialization now writes UseEnhancedMode independently of UseVmId. Older files may have lost the original enhanced-mode setting; verify it manually after loading.
+
+### Compatibility notes
+- The cmd/batch substitution guard also covers environment-variable fallbacks: `%ProgramFiles(x86)%`, for example, is refused because its value contains parentheses. Environment values are not exempted from the guard.
+- The guard does not protect renamed copies or links of cmd.exe, `powershell.exe -Command`, `wscript`, `conhost`, or other interpreters that parse arguments as commands. Avoid untrusted substitutions in those tool definitions.
+- Extensionless targets resolve through PATHEXT in directory order. A `.bat` or `.cmd` in an earlier search directory can now be selected instead of a later `.exe` that CreateProcess would have chosen. Specify an explicit executable path and extension when the target must be fixed.
+
+## Upstream history
+
 ## [1.78.2]
 ### Fixed
 - #3367: fixed cross-thread crash when closing the splash screen on a startup error

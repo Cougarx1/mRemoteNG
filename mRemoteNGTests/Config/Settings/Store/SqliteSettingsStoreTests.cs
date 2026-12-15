@@ -29,6 +29,34 @@ namespace mRemoteNGTests.Config.Settings.Store
         }
 
         [Test]
+        public void NativeSqlite_IsAtLeastPatchedVersion()
+        {
+            using var connection = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT sqlite_version();";
+            var version = Version.Parse((string)command.ExecuteScalar());
+            TestContext.Out.WriteLine($"Native SQLite: {version}");
+            Assert.That(version, Is.GreaterThanOrEqualTo(new Version(3, 50, 2)));
+        }
+
+        [Test]
+        public void NullSetting_PreservesDatabaseNullAndDefaultSemantics()
+        {
+            _store.Set<string>("App", "Optional", null);
+            Assert.That(_store.GetAll("App")["Optional"], Is.Null);
+            Assert.That(_store.Get<string>("App", "Optional"), Is.Null);
+            Assert.That(_store.Get("App", "Optional", "fallback"), Is.EqualTo("fallback"));
+        }
+
+        [Test]
+        public void UninitializedStore_FailsWithClearError()
+        {
+            using var store = new SqliteSettingsStore(_dbPath);
+            Assert.That(() => store.Get<string>("App", "Key"), Throws.InvalidOperationException);
+        }
+
+        [Test]
         public void Initialize_CreatesDatabase()
         {
             Assert.That(_store.IsInitialized, Is.True);

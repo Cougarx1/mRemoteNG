@@ -72,12 +72,12 @@ namespace mRemoteNG.UI.Controls
             Invalidate();
         }
 
-        private void Down_Click(object sender, EventArgs e)
+        private void Down_Click(object? sender, EventArgs e)
         {
             DownButton();
         }
 
-        private void Up_Click(object sender, EventArgs e)
+        private void Up_Click(object? sender, EventArgs e)
         {
             UpButton();
         }

@@ -28,54 +28,27 @@ namespace mRemoteNG.Config.Serializers.MiscSerializers
 
         private void ImportScannedHost(ScanHost host, ContainerInfo parentContainer)
         {
-            ProtocolType finalProtocol = default(ProtocolType);
-            bool protocolValid = true;
-
-            switch (_targetProtocolType)
+            bool protocolDetected = _targetProtocolType switch
             {
-                case ProtocolType.SSH2:
-                    if (host.Ssh)
-                        finalProtocol = ProtocolType.SSH2;
-                    break;
-                case ProtocolType.Telnet:
-                    if (host.Telnet)
-                        finalProtocol = ProtocolType.Telnet;
-                    break;
-                case ProtocolType.HTTP:
-                    if (host.Http)
-                        finalProtocol = ProtocolType.HTTP;
-                    break;
-                case ProtocolType.HTTPS:
-                    if (host.Https)
-                        finalProtocol = ProtocolType.HTTPS;
-                    break;
-                case ProtocolType.Rlogin:
-                    if (host.Rlogin)
-                        finalProtocol = ProtocolType.Rlogin;
-                    break;
-                case ProtocolType.RDP:
-                    if (host.Rdp)
-                        finalProtocol = ProtocolType.RDP;
-                    break;
-                case ProtocolType.VNC:
-                    if (host.Vnc)
-                        finalProtocol = ProtocolType.VNC;
-                    break;
-                case ProtocolType.ARD:
-                    if (host.Vnc)
-                        finalProtocol = ProtocolType.ARD;
-                    break;
-                default:
-                    protocolValid = false;
-                    break;
-            }
+                ProtocolType.SSH2 => host.Ssh,
+                ProtocolType.Telnet => host.Telnet,
+                ProtocolType.HTTP => host.Http,
+                ProtocolType.HTTPS => host.Https,
+                ProtocolType.Rlogin => host.Rlogin,
+                ProtocolType.RDP => host.Rdp,
+                ProtocolType.VNC or ProtocolType.ARD => host.Vnc,
+                _ => false
+            };
 
-            if (!protocolValid) return;
+            if (!protocolDetected) return;
+            string destination = host.ImportDestination;
             ConnectionInfo newConnectionInfo = new()
             {
-                Name = host.HostNameWithoutDomain,
-                Hostname = host.HostName,
-                Protocol = finalProtocol
+                Name = string.Equals(destination, host.HostIp, System.StringComparison.Ordinal)
+                    ? host.HostIp
+                    : host.HostNameWithoutDomain,
+                Hostname = destination,
+                Protocol = _targetProtocolType
             };
             newConnectionInfo.SetDefaultPort();
 

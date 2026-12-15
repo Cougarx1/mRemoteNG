@@ -69,7 +69,7 @@ namespace mRemoteNG.UI
             bool connected = connection.OpenConnections.Count > 0;
             string name = BuildConnectionIconName(connection.Icon, connected);
             if (ImageList.Images.ContainsKey(name)) return name;
-            Icon image = ConnectionIcon.FromString(connection.Icon);
+            Icon? image = ConnectionIcon.FromString(connection.Icon);
             if (image == null)
             {
                 return DefaultConnectionIcon;

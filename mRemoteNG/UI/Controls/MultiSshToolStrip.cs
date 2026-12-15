@@ -68,7 +68,7 @@ namespace mRemoteNG.UI.Controls
 
         #region Key Event Handler
 
-        private void RefreshActiveConnections(object sender, EventArgs e)
+        private void RefreshActiveConnections(object? sender, EventArgs e)
         {
             processHandlers.Clear();
             foreach (ConnectionInfo connection in quickConnectConnections)
@@ -84,7 +84,7 @@ namespace mRemoteNG.UI.Controls
             }
         }
 
-        private void ProcessKeyPress(object sender, KeyEventArgs e)
+        private void ProcessKeyPress(object? sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Up || e.KeyCode == Keys.Down)
             {
@@ -125,7 +125,7 @@ namespace mRemoteNG.UI.Controls
             }
         }
 
-        private void ProcessKeyRelease(object sender, KeyEventArgs e)
+        private void ProcessKeyRelease(object? sender, KeyEventArgs e)
         {
             if (e.KeyCode != Keys.Enter) return;
             if (string.IsNullOrWhiteSpace(txtMultiSsh.Text)) return;

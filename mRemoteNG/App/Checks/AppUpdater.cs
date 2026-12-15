@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -100,6 +100,8 @@ namespace mRemoteNG.App.Update
         
         public async Task DownloadUpdateAsync(IProgress<int> progress)
         {
+            if (EditionIdentity.ManualUpdatesOnly)
+                throw new InvalidOperationException("This edition uses manual updates from the Praetorian Systems release page.");
             if (IsGetUpdateInfoRunning)
             {
                 _getUpdateInfoCancelToken?.Cancel();
@@ -174,7 +176,7 @@ namespace mRemoteNG.App.Update
                     {
                         if (updateAuthenticode.Status == Authenticode.StatusValue.UnhandledException)
                         {
-                            throw updateAuthenticode.Exception;
+                            throw updateAuthenticode.Exception ?? new InvalidOperationException(updateAuthenticode.GetStatusMessage());
                         }
 
                         throw new Exception(updateAuthenticode.GetStatusMessage());
@@ -216,6 +218,8 @@ namespace mRemoteNG.App.Update
 
         public async Task GetUpdateInfoAsync()
         {
+            if (EditionIdentity.ManualUpdatesOnly)
+                throw new InvalidOperationException("This edition uses manual updates from the Praetorian Systems release page.");
             if (IsGetUpdateInfoRunning)
             {
                 _getUpdateInfoCancelToken?.Cancel();
@@ -244,6 +248,8 @@ namespace mRemoteNG.App.Update
 
         public async Task<string> GetChangeLogAsync()
         {
+            if (EditionIdentity.ManualUpdatesOnly)
+                throw new InvalidOperationException("This edition uses manual updates from the Praetorian Systems release page.");
             if (IsGetChangeLogRunning)
             {
                 _changeLogCancelToken?.Cancel();

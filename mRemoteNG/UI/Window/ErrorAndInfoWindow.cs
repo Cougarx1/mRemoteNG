@@ -218,7 +218,7 @@ namespace mRemoteNG.UI.Window
                 }
 
                 ListViewItem sItem = lvErrorCollector.SelectedItems[0];
-                Message eMsg = (Message)sItem.Tag;
+                Message? eMsg = (Message?)sItem.Tag;
                 switch (eMsg.Class)
                 {
                     case MessageClass.DebugMsg:

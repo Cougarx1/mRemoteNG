@@ -26,24 +26,29 @@ namespace mRemoteNG.Config.Connections
             _saveFilter = saveFilter ?? throw new ArgumentNullException(nameof(saveFilter));
         }
 
+        internal static string Snapshot(ConnectionTreeModel connectionTreeModel, SaveFilter filter)
+        {
+            ICryptographyProvider cryptographyProvider = new CryptoProviderFactoryFromSettings().Build();
+            XmlConnectionSerializerFactory serializerFactory = new();
+
+            Serializers.ISerializer<Connection.ConnectionInfo, string> xmlConnectionsSerializer = serializerFactory.Build(cryptographyProvider, connectionTreeModel, filter, Properties.OptionsSecurityPage.Default.EncryptCompleteConnectionsFile);
+
+            RootNodeInfo rootNode = connectionTreeModel.RootNodes.OfType<RootNodeInfo>().First();
+            return xmlConnectionsSerializer.Serialize(rootNode);
+        }
+
         public void Save(ConnectionTreeModel connectionTreeModel, string propertyNameTrigger = "")
         {
             try
             {
-                ICryptographyProvider cryptographyProvider = new CryptoProviderFactoryFromSettings().Build();
-                XmlConnectionSerializerFactory serializerFactory = new();
-
-                Serializers.ISerializer<Connection.ConnectionInfo, string> xmlConnectionsSerializer = serializerFactory.Build(cryptographyProvider, connectionTreeModel, _saveFilter, Properties.OptionsSecurityPage.Default.EncryptCompleteConnectionsFile);
-
-                RootNodeInfo rootNode = connectionTreeModel.RootNodes.OfType<RootNodeInfo>().First();
-                string xml = xmlConnectionsSerializer.Serialize(rootNode);
-
+                string xml = Snapshot(connectionTreeModel, _saveFilter);
                 FileDataProviderWithRollingBackup fileDataProvider = new(_connectionFileName);
                 fileDataProvider.Save(xml);
             }
             catch (Exception ex)
             {
                 Runtime.MessageCollector?.AddExceptionStackTrace("SaveToXml failed", ex);
+                throw;
             }
         }
     }

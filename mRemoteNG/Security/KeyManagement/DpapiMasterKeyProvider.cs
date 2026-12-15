@@ -71,7 +71,7 @@ namespace mRemoteNG.Security.KeyManagement
             {
                 byte[] protectedBytes = ProtectedData.Protect(plainBytes, null, DataProtectionScope.CurrentUser);
 
-                string directory = Path.GetDirectoryName(_protectedFilePath);
+                string? directory = Path.GetDirectoryName(_protectedFilePath);
                 if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
                     Directory.CreateDirectory(directory);
 

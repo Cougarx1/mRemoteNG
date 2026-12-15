@@ -48,17 +48,37 @@ public class FileBackupCreatorTests
         Assert.That(backupFileExists, Is.False);
     }
 
-    [Test]
-    public void CreateBackupFile_WithPathTraversal_ThrowsArgumentException()
+    [TestCase("..\\")]
+    [TestCase("../")]
+    public void BackupNormalizesDotSegments(string parentSegment)
     {
-        string maliciousPath = @"..\..\..\Windows\System32\config.xml";
-        Assert.Throws<ArgumentException>(() => _fileBackupCreator.CreateBackupFile(maliciousPath));
+        File.WriteAllText(_testFilePath, "backup contents");
+        string path = Path.Combine(_testFileDirectory, "child", parentSegment, Path.GetFileName(_testFilePath));
+        _fileBackupCreator.CreateBackupFile(path);
+        var backups = Directory.GetFiles(_testFileDirectory, _testFileRollingBackup);
+        Assert.That(backups, Has.Length.EqualTo(1));
+        Assert.That(File.ReadAllText(backups[0]), Is.EqualTo("backup contents"));
     }
 
     [Test]
-    public void CreateBackupFile_WithForwardSlashTraversal_ThrowsArgumentException()
+    public void MissingFileWithDotSegmentsDoesNotNeedBackup()
     {
-        string maliciousPath = @"../../../etc/passwd";
-        Assert.Throws<ArgumentException>(() => _fileBackupCreator.CreateBackupFile(maliciousPath));
+        var path = Path.Combine(_testFileDirectory, "child", "..", Path.GetFileName(_testFilePath));
+        Assert.That(() => _fileBackupCreator.CreateBackupFile(path), Throws.Nothing);
+        Assert.That(File.Exists(_testFilePath), Is.False);
+    }
+
+    [Test]
+    public void DisabledBackupsAcceptNormalizablePath()
+    {
+        int previous = mRemoteNG.Properties.OptionsBackupPage.Default.BackupFileKeepCount;
+        try
+        {
+            mRemoteNG.Properties.OptionsBackupPage.Default.BackupFileKeepCount = 0;
+            File.WriteAllText(_testFilePath, "contents");
+            _fileBackupCreator.CreateBackupFile(Path.Combine(_testFileDirectory, "child", "..", Path.GetFileName(_testFilePath)));
+            Assert.That(Directory.GetFiles(_testFileDirectory, _testFileRollingBackup), Is.Empty);
+        }
+        finally { mRemoteNG.Properties.OptionsBackupPage.Default.BackupFileKeepCount = previous; }
     }
 }

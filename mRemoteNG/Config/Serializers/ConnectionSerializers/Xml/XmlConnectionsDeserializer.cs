@@ -29,7 +29,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
         private double _confVersion;
         private XmlConnectionsDecryptor _decryptor;
         private readonly string ConnectionFileName = "";
-        private const double MaxSupportedConfVersion = 2.8;
+        private const double MaxSupportedConfVersion = 2.9;
         private readonly RootNodeInfo _rootNodeInfo = new(RootNodeType.Connection);
 
         public Func<Optional<SecureString>> AuthenticationRequestor { get; set; } = authenticationRequestor;
@@ -47,7 +47,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
                 LoadXmlConnectionData(xml);
                 ValidateConnectionFileVersion();
 
-                XmlElement rootXmlElement = _xmlDocument.DocumentElement;
+                XmlElement? rootXmlElement = _xmlDocument.DocumentElement;
                 InitializeRootNode(rootXmlElement);
                 CreateDecryptor(_rootNodeInfo, rootXmlElement);
                 ConnectionTreeModel connectionTreeModel = new();
@@ -56,7 +56,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
 
                 if (_confVersion > 1.3)
                 {
-                    string protectedString = _xmlDocument.DocumentElement?.Attributes["Protected"]?.Value;
+                    string? protectedString = _xmlDocument.DocumentElement?.Attributes["Protected"]?.Value;
                     if (!_decryptor.ConnectionsFileIsAuthentic(protectedString, _rootNodeInfo.PasswordString.ConvertToSecureString()))
                     {
                         return null;
@@ -120,6 +120,14 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
         private void InitializeRootNode(XmlElement connectionsRootElement)
         {
             _rootNodeInfo.Name = connectionsRootElement?.Attributes["Name"]?.Value.Trim();
+            _rootNodeInfo.OverrideAliasPort = false;
+            XmlAttribute? overrideAliasPortAttribute = connectionsRootElement?.Attributes["OverrideAliasPort"];
+            if (overrideAliasPortAttribute != null)
+            {
+                if (!bool.TryParse(overrideAliasPortAttribute.Value, out bool overrideAliasPort))
+                    throw new FormatException("Invalid root OverrideAliasPort attribute.");
+                _rootNodeInfo.OverrideAliasPort = overrideAliasPort;
+            }
         }
 
         private void CreateDecryptor(RootNodeInfo rootNodeInfo, XmlElement connectionsRootElement = null)
@@ -162,10 +170,10 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
                             parentContainer.AddChild(connectionInfo);
                             break;
                         case TreeNodeType.Container:
-                            ContainerInfo containerInfo = new();
-
-                            if (_confVersion >= 0.9)
-                                containerInfo.CopyFrom(GetConnectionInfoFromXml(xmlNode));
+                            ConnectionInfo? saved = _confVersion >= 0.9 ? GetConnectionInfoFromXml(xmlNode) : null;
+                            ContainerInfo containerInfo = saved == null ? new ContainerInfo() : new ContainerInfo(saved.ConstantID);
+                            if (saved != null)
+                                containerInfo.CopyFrom(saved);
                             if (_confVersion >= 0.8)
                             {
                                 containerInfo.IsExpanded = xmlNode.GetAttributeAsBool("Expanded");
@@ -284,6 +292,13 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
                 {
                     connectionInfo.Protocol = xmlnode.GetAttributeAsEnum<ProtocolType>("Protocol");
                     connectionInfo.Port = xmlnode.GetAttributeAsInt("Port");
+                    XmlAttribute? overrideAliasPortAttribute = xmlnode.Attributes?["OverrideAliasPort"];
+                    if (overrideAliasPortAttribute != null)
+                    {
+                        if (!bool.TryParse(overrideAliasPortAttribute.Value, out bool overrideAliasPort))
+                            throw new FormatException("Invalid OverrideAliasPort attribute.");
+                        connectionInfo.OverrideAliasPort = overrideAliasPort;
+                    }
                 }
 
                 if (_confVersion >= 1.0)
@@ -327,6 +342,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
                     connectionInfo.Inheritance.DisplayWallpaper = xmlnode.GetAttributeAsBool("InheritDisplayWallpaper");
                     connectionInfo.Inheritance.Icon = xmlnode.GetAttributeAsBool("InheritIcon");
                     connectionInfo.Inheritance.Panel = xmlnode.GetAttributeAsBool("InheritPanel");
+                    connectionInfo.Inheritance.Color = xmlnode.GetAttributeAsBool("InheritColor");
                     connectionInfo.Inheritance.TabColor = xmlnode.GetAttributeAsBool("InheritTabColor");
                     connectionInfo.Inheritance.ConnectionFrameColor = xmlnode.GetAttributeAsBool("InheritConnectionFrameColor");
                     connectionInfo.Inheritance.Port = xmlnode.GetAttributeAsBool("InheritPort");
@@ -351,6 +367,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
 
                     connectionInfo.Icon = xmlnode.GetAttributeAsString("Icon");
                     connectionInfo.Panel = xmlnode.GetAttributeAsString("Panel");
+                    connectionInfo.Color = xmlnode.GetAttributeAsString("Color");
                     connectionInfo.TabColor = xmlnode.GetAttributeAsString("TabColor");
                     connectionInfo.ConnectionFrameColor = xmlnode.GetAttributeAsEnum<ConnectionFrameColor>("ConnectionFrameColor");
                 }

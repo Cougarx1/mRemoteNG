@@ -33,7 +33,7 @@ namespace mRemoteNG.UI.Tabs
             GotFocus += ConnectionTab_GotFocus;
         }
 
-        private void ConnectionTab_GotFocus(object sender, EventArgs e)
+        private void ConnectionTab_GotFocus(object? sender, EventArgs e)
         {
             TabHelper.Instance.CurrentTab = this;
         }
@@ -90,7 +90,7 @@ namespace mRemoteNG.UI.Tabs
         {
             try
             {
-                InterfaceControl interfaceControl = Tag as InterfaceControl;
+                InterfaceControl? interfaceControl = Tag as InterfaceControl;
                 if (interfaceControl?.Info.Protocol == ProtocolType.VNC)
                     ((ProtocolVNC)interfaceControl.Protocol).RefreshScreen();
             }

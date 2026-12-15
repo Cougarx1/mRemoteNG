@@ -92,15 +92,15 @@ namespace mRemoteNG.Connection.Protocol
             }
         }
 
-        protected virtual void ResizeBegin(object sender, EventArgs e)
+        protected virtual void ResizeBegin(object? sender, EventArgs e)
         {
         }
 
-        protected virtual void Resize(object sender, EventArgs e)
+        protected virtual void Resize(object? sender, EventArgs e)
         {
         }
 
-        protected virtual void ResizeEnd(object sender, EventArgs e)
+        protected virtual void ResizeEnd(object? sender, EventArgs e)
         {
         }
 
@@ -156,100 +156,66 @@ namespace mRemoteNG.Connection.Protocol
             try
             {
                 tmrReconnect.Enabled = false;
+                var view = _interfaceControl;
+                var widget = Control;
 
-                if (Control != null)
+                // A tab may already be disposing its children in FormClosing. Never wait
+                // for it to pump a synchronous Invoke. Post once to the owning UI thread.
+                Control owner = view;
+                if (view?.IsHandleCreated != true && widget?.IsHandleCreated == true)
+                    owner = widget;
+                owner ??= widget;
+                if (owner == null || owner.IsDisposed || owner.Disposing) return;
+
+                if (owner.InvokeRequired)
                 {
                     try
                     {
-                        DisposeControl();
+                        owner.BeginInvoke(new Action(() => DisposeControls(view, widget)));
                     }
-                    catch (Exception ex)
+                    catch (InvalidOperationException) when (owner.IsDisposed || owner.Disposing)
                     {
-                        Runtime.MessageCollector?.AddExceptionStackTrace(
-                            "Couldn't dispose control, probably form is already closed (Connection.Protocol.Base)", ex);
+                        // The UI closed the control before the cleanup could be posted.
                     }
+                    return;
                 }
 
-                if (_interfaceControl == null) return;
-
-                try
-                {
-                    if (_interfaceControl.Parent == null) return;
-
-                    if (_interfaceControl.Parent.Tag != null)
-                    {
-                        SetTagToNothing();
-                    }
-
-                    DisposeInterface();
-                }
-                catch (Exception ex)
-                {
-                    Runtime.MessageCollector?.AddExceptionStackTrace(
-                        "Couldn't set InterfaceControl.Parent.Tag or Dispose Interface, " +
-                        "probably form is already closed (Connection.Protocol.Base)", ex);
-                }
+                DisposeControls(view, widget);
             }
             catch (Exception ex)
             {
                 Runtime.MessageCollector?.AddExceptionStackTrace(
-                    "Couldn't Close InterfaceControl BG (Connection.Protocol.Base)", ex);
+                    "Couldn't close protocol controls (Connection.Protocol.Base)", ex);
             }
         }
 
-        private delegate void DisposeInterfaceCB();
-
-        private void DisposeInterface()
+        private static void DisposeControls(InterfaceControl view, Control widget)
         {
-            if (_interfaceControl.IsDisposed)
+            try
             {
-                return;
+                if (widget is { IsAccessible: true, IsDisposed: false, Disposing: false })
+                    widget.Dispose();
             }
-            if (_interfaceControl.InvokeRequired)
+            catch (Exception ex)
             {
-                DisposeInterfaceCB s = new(DisposeInterface);
-                _interfaceControl.Invoke(s);
+                Runtime.MessageCollector?.AddExceptionStackTrace(
+                    "Couldn't dispose control (Connection.Protocol.Base)", ex);
             }
-            else
+
+            try
             {
-                _interfaceControl.Dispose();
+                if (view == null || view.IsDisposed || view.Disposing || view.Parent == null) return;
+                var parent = view.Parent;
+                if (view.IsAccessible && parent.IsAccessible && !parent.IsDisposed &&
+                    !parent.Disposing && ReferenceEquals(parent.Tag, view))
+                    parent.Tag = null;
+
+                view.Dispose();
             }
-        }
-
-        private delegate void SetTagToNothingCB();
-
-        private void SetTagToNothing()
-        {
-            if (!_interfaceControl.IsAccessible || _interfaceControl.IsDisposed ||
-                !_interfaceControl.Parent.IsAccessible || _interfaceControl.Parent.IsDisposed)
-            { return; }
-
-            if (_interfaceControl.Parent.InvokeRequired)
+            catch (Exception ex)
             {
-                SetTagToNothingCB s = new(SetTagToNothing);
-                _interfaceControl.Parent.Invoke(s);
-            }
-            else
-            {
-                _interfaceControl.Parent.Tag = null;
-            }
-        }
-
-        private delegate void DisposeControlCB();
-
-        private void DisposeControl()
-        {
-            // do not attempt to dispose the control if the control is already closed, closing or disposed
-            if (Control == null || !Control.IsAccessible || Control.IsDisposed) { return; }
-
-            if (Control.InvokeRequired)
-            {
-                DisposeControlCB s = new(DisposeControl);
-                Control.Invoke(s);
-            }
-            else
-            {
-                Control.Dispose();
+                Runtime.MessageCollector?.AddExceptionStackTrace(
+                    "Couldn't clear tag or dispose interface (Connection.Protocol.Base)", ex);
             }
         }
 

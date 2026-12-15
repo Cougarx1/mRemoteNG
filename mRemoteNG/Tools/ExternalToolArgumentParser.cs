@@ -11,7 +11,7 @@ using mRemoteNG.Tools.Cmdline;
 namespace mRemoteNG.Tools
 {
     [SupportedOSPlatform("windows")]
-    public class ExternalToolArgumentParser(ConnectionInfo connectionInfo)
+    public class ExternalToolArgumentParser(ConnectionInfo connectionInfo, bool escapeReplacements = true, bool rejectShellMetacharacters = false)
     {
         private readonly ConnectionInfo _connectionInfo = connectionInfo;
 
@@ -115,18 +115,28 @@ namespace mRemoteNG.Tools
 
                 if (haveReplacement)
                 {
+                    // ArgumentList quotes for argv, not for cmd's command language.
+                    // Only the documented %!VAR% opt-out permits raw shell syntax.
+                    if (rejectShellMetacharacters && escape != EscapeType.None)
+                    {
+                        if (replacementValue is null)
+                            throw new ArgumentException(mRemoteNG.Resources.Language.Language.ExternalToolMissingShellValue);
+                        if (replacementValue.IndexOfAny("&|<>^()%!\"\r\n\0".ToCharArray()) >= 0)
+                            throw new ArgumentException(mRemoteNG.Resources.Language.Language.ExternalToolUnsafeShellValue);
+                    }
+
                     char trailing = tokenEnd + 2 <= input.Length
                         ? input.Substring(tokenEnd + 1, 1).ToCharArray()[0]
                         : '\0';
 
-                    if (escape == EscapeType.All)
+                    if (escapeReplacements && escape == EscapeType.All)
                     {
                         replacementValue = CommandLineArguments.EscapeBackslashes(replacementValue);
                         if (trailing == '\'')
                             replacementValue = CommandLineArguments.EscapeBackslashesForTrailingQuote(replacementValue);
                     }
 
-                    if (escape == EscapeType.All || escape == EscapeType.ShellMetacharacters)
+                    if (escapeReplacements && (escape == EscapeType.All || escape == EscapeType.ShellMetacharacters))
                         replacementValue = CommandLineArguments.EscapeShellMetacharacters(replacementValue);
 
                     replacements.Add(new Replacement(tokenStart, tokenLength, replacementValue));

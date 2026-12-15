@@ -57,7 +57,7 @@ namespace mRemoteNG.UI.Controls
 
         #region Ext Apps Toolbar
 
-        private void CMenToolbarShowText_Click(object sender, EventArgs e)
+        private void CMenToolbarShowText_Click(object? sender, EventArgs e)
         {
             SwitchToolBarText(!CMenToolbarShowText.Checked);
         }
@@ -96,9 +96,9 @@ namespace mRemoteNG.UI.Controls
             }
         }
 
-        private static void TsExtAppEntry_Click(object sender, EventArgs e)
+        private static void TsExtAppEntry_Click(object? sender, EventArgs e)
         {
-            ExternalTool extA = (ExternalTool)((ToolStripButton)sender).Tag;
+            ExternalTool? extA = (ExternalTool?)((ToolStripButton)sender).Tag;
 
             Connection.ConnectionInfo selectedTreeNode = AppWindows.TreeForm.SelectedNode;
             if (selectedTreeNode != null && selectedTreeNode.GetTreeNodeType() == TreeNodeType.Connection ||

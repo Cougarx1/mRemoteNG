@@ -1,6 +1,8 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Runtime.Versioning;
 using System.Windows.Forms;
 using mRemoteNG.App;
@@ -14,6 +16,7 @@ namespace mRemoteNG.Connection.Protocol.WSL
     {
         #region Private Fields
 
+        private const string WslExe = @"C:\Windows\System32\wsl.exe";
         private IntPtr _handle;
         private readonly ConnectionInfo _connectionInfo = connectionInfo;
         private ConsoleControl.ConsoleControl _consoleControl;
@@ -26,6 +29,7 @@ namespace mRemoteNG.Connection.Protocol.WSL
         {
             try
             {
+                var startInfo = BuildStartInfo(_connectionInfo);
                 // Check if WSL is installed
                 if (!IsWslInstalled())
                 {
@@ -46,13 +50,7 @@ namespace mRemoteNG.Connection.Protocol.WSL
                     Padding = new Padding(0, 20, 0, 0)
                 };
 
-                // Path to wsl.exe
-                string wslExe = @"C:\Windows\System32\wsl.exe";
-                
-                // Build arguments based on connection info
-                string arguments = BuildWslArguments();
-
-                _consoleControl.StartProcess(wslExe, arguments);
+                StartConsoleProcess(startInfo);
 
                 while (!_consoleControl.IsHandleCreated) break;
                 _handle = _consoleControl.Handle;
@@ -69,13 +67,14 @@ namespace mRemoteNG.Connection.Protocol.WSL
             }
         }
 
-        private bool IsWslInstalled()
+        protected virtual void StartConsoleProcess(ProcessStartInfo startInfo) => _consoleControl.StartProcess(startInfo);
+
+        protected virtual bool IsWslInstalled()
         {
             try
             {
                 // Check if wsl.exe exists
-                string wslPath = @"C:\Windows\System32\wsl.exe";
-                if (!File.Exists(wslPath))
+                if (!File.Exists(WslExe))
                 {
                     return false;
                 }
@@ -90,28 +89,36 @@ namespace mRemoteNG.Connection.Protocol.WSL
             }
         }
 
-        private string BuildWslArguments()
+        internal static ProcessStartInfo BuildStartInfo(ConnectionInfo connectionInfo)
         {
-            string arguments = "";
+            var startInfo = new ProcessStartInfo { FileName = WslExe, UseShellExecute = false };
 
             // If a hostname is specified, treat it as a distribution name
-            if (!string.IsNullOrEmpty(_connectionInfo.Hostname))
+            string distribution = connectionInfo.Hostname ?? string.Empty;
+            if (distribution.Length != 0 && !distribution.Equals("localhost", StringComparison.OrdinalIgnoreCase))
             {
-                string hostname = _connectionInfo.Hostname.Trim();
-                // Check if it's not localhost (WSL doesn't use localhost as a distribution name)
-                if (!hostname.Equals("localhost", StringComparison.OrdinalIgnoreCase))
-                {
-                    arguments = $"-d {hostname}";
-                }
+                ValidateOperand(distribution, "WSL distribution name is invalid.");
+                startInfo.ArgumentList.Add("-d");
+                startInfo.ArgumentList.Add(distribution);
             }
 
-            // If username is specified, we can try to use it
-            if (!string.IsNullOrEmpty(_connectionInfo.Username))
+            string user = connectionInfo.Username ?? string.Empty;
+            if (user.Length != 0)
             {
-                arguments += $" -u {_connectionInfo.Username}";
+                ValidateOperand(user, "WSL username is invalid.");
+                startInfo.ArgumentList.Add("-u");
+                startInfo.ArgumentList.Add(user);
             }
 
-            return arguments.Trim();
+            return startInfo;
+        }
+
+        private static void ValidateOperand(string value, string error)
+        {
+            string firstNonSpace = value.TrimStart();
+            if (firstNonSpace.Length == 0 || firstNonSpace[0] is '-' or '/' ||
+                value.Any(c => char.IsControl(c) || c == '"'))
+                throw new ArgumentException(error);
         }
 
         public override void Focus()
@@ -126,7 +133,7 @@ namespace mRemoteNG.Connection.Protocol.WSL
             }
         }
 
-        protected override void Resize(object sender, EventArgs e)
+        protected override void Resize(object? sender, EventArgs e)
         {
             try
             {

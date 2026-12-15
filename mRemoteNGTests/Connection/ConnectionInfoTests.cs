@@ -1,10 +1,12 @@
 ﻿using System.Collections.Generic;
 using System.Reflection;
+using System.Linq;
 using mRemoteNG.Connection;
 using mRemoteNG.Connection.Protocol;
 using mRemoteNG.Connection.Protocol.SSH;
 using mRemoteNG.Container;
 using mRemoteNG.Tree.Root;
+using mRemoteNG.Tools.Attributes;
 using NUnit.Framework;
 
 
@@ -73,6 +75,81 @@ namespace mRemoteNGTests.Connection
             var secondConnection = new ConnectionInfo {Inheritance = {Username = false}};
             secondConnection.CopyFrom(_connectionInfo);
             Assert.That(secondConnection.Inheritance.Username, Is.True);
+        }
+
+        [Test]
+        public void LegacyDefaultPortDoesNotOverrideAnSshAlias()
+        {
+            _connectionInfo.Protocol = ProtocolType.Terminal;
+            _connectionInfo.SetDefaultPort();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(_connectionInfo.Port, Is.EqualTo(22));
+                Assert.That(_connectionInfo.OverrideAliasPort, Is.False);
+            });
+        }
+
+        [Test]
+        public void ExplicitAliasPortChoiceIsExposedOnlyForTerminal()
+        {
+            var property = typeof(ConnectionInfo).GetProperty(nameof(ConnectionInfo.OverrideAliasPort));
+            var protocols = property.GetCustomAttribute<AttributeUsedInProtocol>().SupportedProtocolTypes;
+
+            Assert.That(protocols, Is.EquivalentTo(new[] { ProtocolType.Terminal }));
+            Assert.That(_connectionInfo.GetSerializableProperties().Any(info => info.Name == property.Name), Is.False);
+        }
+
+        [Test]
+        public void ExplicitPortChoiceSurvivesCloneAndCopy()
+        {
+            _connectionInfo.Protocol = ProtocolType.Terminal;
+            _connectionInfo.Port = 22;
+            _connectionInfo.OverrideAliasPort = true;
+
+            var clone = _connectionInfo.Clone();
+            var copy = new ConnectionInfo();
+            copy.CopyFrom(_connectionInfo);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(clone.OverrideAliasPort, Is.True);
+                Assert.That(copy.OverrideAliasPort, Is.True);
+                Assert.That(clone.Port, Is.EqualTo(22));
+                Assert.That(copy.Port, Is.EqualTo(22));
+            });
+        }
+
+        [Test]
+        public void ExplicitPortChoiceFollowsPortInheritance()
+        {
+            var root = new RootNodeInfo(RootNodeType.Connection);
+            var folder = new ContainerInfo { Protocol = ProtocolType.Terminal, Port = 22, OverrideAliasPort = true };
+            root.AddChild(folder);
+            folder.AddChild(_connectionInfo);
+            _connectionInfo.Protocol = ProtocolType.Terminal;
+            _connectionInfo.Inheritance.Port = true;
+
+            Assert.That(_connectionInfo.OverrideAliasPort, Is.True);
+
+            _connectionInfo.Inheritance.Port = false;
+            Assert.That(_connectionInfo.OverrideAliasPort, Is.False);
+        }
+
+        [Test]
+        public void ResettingProtocolPortClearsExplicitPortChoice()
+        {
+            _connectionInfo.Protocol = ProtocolType.Terminal;
+            _connectionInfo.Port = 22;
+            _connectionInfo.OverrideAliasPort = true;
+            _connectionInfo.Protocol = ProtocolType.RDP;
+            _connectionInfo.SetDefaultPort();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(_connectionInfo.Port, Is.EqualTo(3389));
+                Assert.That(_connectionInfo.OverrideAliasPort, Is.False);
+            });
         }
 
         [Test]

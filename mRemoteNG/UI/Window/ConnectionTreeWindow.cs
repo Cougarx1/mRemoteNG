@@ -49,7 +49,7 @@ namespace mRemoteNG.UI.Window
             ApplyLanguage();
         }
 
-        private void OnAppSettingsChanged(object o, PropertyChangedEventArgs propertyChangedEventArgs)
+        private void OnAppSettingsChanged(object? o, PropertyChangedEventArgs propertyChangedEventArgs)
         {
             if (propertyChangedEventArgs.PropertyName == nameof(Settings.UseFilterSearch))
             {
@@ -172,13 +172,19 @@ namespace mRemoteNG.UI.Window
             ConnectionTree.DoubleClickHandler = new TreeNodeCompositeClickHandler { ClickHandlers = doubleClickHandlers };
         }
 
-        private void ConnectionsServiceOnConnectionsLoaded(object o, ConnectionsLoadedEventArgs connectionsLoadedEventArgs)
+        private void ConnectionsServiceOnConnectionsLoaded(object? o, ConnectionsLoadedEventArgs connectionsLoadedEventArgs)
         {
             if (ConnectionTree.InvokeRequired)
             {
                 ConnectionTree.Invoke(() => ConnectionsServiceOnConnectionsLoaded(o, connectionsLoadedEventArgs));
                 return;
             }
+
+            // A second load may replace the service model before this UI
+            // callback runs. Never bind the tree to an obsolete model.
+            if (!ReferenceEquals(Runtime.ConnectionsService.ConnectionTreeModel,
+                    connectionsLoadedEventArgs.NewConnectionTreeModel))
+                return;
 
             ConnectionTree.ConnectionTreeModel = connectionsLoadedEventArgs.NewConnectionTreeModel;
             ConnectionTree.SelectedObject = connectionsLoadedEventArgs.NewConnectionTreeModel.RootNodes.FirstOrDefault();
@@ -237,10 +243,10 @@ namespace mRemoteNG.UI.Window
             };
         }
 
-        private void FavoriteMenuItem_MouseUp(object sender, MouseEventArgs e)
+        private void FavoriteMenuItem_MouseUp(object? sender, MouseEventArgs e)
         {
-            if (((ToolStripMenuItem)sender).Tag is ContainerInfo) return;
-            Runtime.ConnectionInitiator.OpenConnection((ConnectionInfo)((ToolStripMenuItem)sender).Tag);
+            if (sender is not ToolStripMenuItem { Tag: ConnectionInfo connection } || connection is ContainerInfo) return;
+            Runtime.ConnectionInitiator.OpenConnection(connection);
         }
 
         #endregion
@@ -344,7 +350,7 @@ namespace mRemoteNG.UI.Window
             }
         }
 
-        private void TvConnections_KeyPress(object sender, KeyPressEventArgs e)
+        private void TvConnections_KeyPress(object? sender, KeyPressEventArgs e)
         {
             try
             {
@@ -359,7 +365,7 @@ namespace mRemoteNG.UI.Window
             }
         }
 
-        private void TvConnections_KeyDown(object sender, KeyEventArgs e)
+        private void TvConnections_KeyDown(object? sender, KeyEventArgs e)
         {
             try
             {

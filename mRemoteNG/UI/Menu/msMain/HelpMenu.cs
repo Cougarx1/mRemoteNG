@@ -178,7 +178,7 @@ namespace mRemoteNG.UI.Menu
 
         #region Info
 
-        private async void mMenToolsUpdate_Click(object sender, EventArgs e)
+        private async void mMenToolsUpdate_Click(object? sender, EventArgs e)
         {
             AppWindows.Show(WindowType.Update);
             var updateWindow = AppWindows.UpdateForm;

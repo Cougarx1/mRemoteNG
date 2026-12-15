@@ -22,7 +22,6 @@ namespace mRemoteNG.UI.Forms.OptionsPages
         private TableLayoutPanel tableLayoutPanel;
         private TableLayoutPanel formLayoutPanel;
         private FlowLayoutPanel buttonPanel;
-        private bool _isLoading;
 
         public OptionsManagementPage()
         {
@@ -106,15 +105,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             if (_optionsRepository is null)
                 return;
 
-            _isLoading = true;
-            try
-            {
-                await RefreshOptionsAsync();
-            }
-            finally
-            {
-                _isLoading = false;
-            }
+            await RefreshOptionsAsync();
         }
 
         public override void SaveSettings()
@@ -126,6 +117,14 @@ namespace mRemoteNG.UI.Forms.OptionsPages
 
         #region Private Methods
 
+        [System.Diagnostics.CodeAnalysis.MemberNotNull(
+            nameof(tableLayoutPanel), nameof(dataGridViewOptions), nameof(groupBoxOptions),
+            nameof(formLayoutPanel), nameof(labelKey), nameof(textBoxKey),
+            nameof(labelValue), nameof(textBoxValue), nameof(labelCategory),
+            nameof(textBoxCategory), nameof(labelType), nameof(comboBoxType),
+            nameof(labelDescription), nameof(textBoxDescription), nameof(buttonPanel),
+            nameof(btnAdd), nameof(btnEdit), nameof(btnDelete),
+            nameof(btnRefresh), nameof(btnExportSchema), nameof(btnImportSchema))]
         private void InitializeComponent()
         {
             tableLayoutPanel = new TableLayoutPanel();
@@ -413,7 +412,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             }
         }
 
-        private void DataGridViewOptions_SelectionChanged(object sender, EventArgs e)
+        private void DataGridViewOptions_SelectionChanged(object? sender, EventArgs e)
         {
             if (dataGridViewOptions.SelectedRows.Count == 0)
             {
@@ -434,7 +433,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             }
         }
 
-        private async void BtnAdd_Click(object sender, EventArgs e)
+        private async void BtnAdd_Click(object? sender, EventArgs e)
         {
             if (string.IsNullOrWhiteSpace(textBoxKey.Text))
             {
@@ -470,7 +469,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             }
         }
 
-        private async void BtnEdit_Click(object sender, EventArgs e)
+        private async void BtnEdit_Click(object? sender, EventArgs e)
         {
             if (dataGridViewOptions.SelectedRows.Count == 0)
             {
@@ -508,7 +507,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             }
         }
 
-        private async void BtnDelete_Click(object sender, EventArgs e)
+        private async void BtnDelete_Click(object? sender, EventArgs e)
         {
             if (dataGridViewOptions.SelectedRows.Count == 0)
             {
@@ -550,12 +549,12 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             }
         }
 
-        private async void BtnRefresh_Click(object sender, EventArgs e)
+        private async void BtnRefresh_Click(object? sender, EventArgs e)
         {
             await RefreshOptionsAsync();
         }
 
-        private async void BtnExportSchema_Click(object sender, EventArgs e)
+        private async void BtnExportSchema_Click(object? sender, EventArgs e)
         {
             EnsureOptionsRepositoryInitialized();
             if (_optionsRepository is null)
@@ -592,7 +591,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             }
         }
 
-        private async void BtnImportSchema_Click(object sender, EventArgs e)
+        private async void BtnImportSchema_Click(object? sender, EventArgs e)
         {
             EnsureOptionsRepositoryInitialized();
             if (_optionsRepository is null)

@@ -69,7 +69,7 @@ namespace mRemoteNG.Connection.Protocol.RDP
         {
             DataBlob inputBlob;
             DataBlob outputBlob;
-            byte[] outputData = null;
+            byte[]? outputData = null;
 
             byte[] stringBytes = Encoding.Unicode.GetBytes(inputString);
             byte[] inputData = new byte[stringBytes.Length + 2];
@@ -96,7 +96,7 @@ namespace mRemoteNG.Connection.Protocol.RDP
         {
             DataBlob inputBlob;
             DataBlob outputBlob;
-            byte[] outputData = null;
+            byte[]? outputData = null;
 
             inputBlob.Size = inputBytes.Length;
             inputBlob.Data = Marshal.AllocHGlobal(inputBytes.Length);

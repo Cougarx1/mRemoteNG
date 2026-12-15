@@ -25,7 +25,7 @@ namespace mRemoteNG.Config.Serializers.MiscSerializers
 
             XmlDocument xmlDocument = SecureXmlHelper.LoadXmlFromString(content);
 
-            XmlNode sessionsNode = xmlDocument.SelectSingleNode("/VanDyke/key[@name=\"Sessions\"]");
+            XmlNode? sessionsNode = xmlDocument.SelectSingleNode("/VanDyke/key[@name=\"Sessions\"]");
 
             ImportRootOrContainer(sessionsNode, root);
 
@@ -131,7 +131,7 @@ namespace mRemoteNG.Config.Serializers.MiscSerializers
 
         private ProtocolType GetProtocolFromNode(XmlNode xmlNode)
         {
-            XmlNode protocolNode = xmlNode.SelectSingleNode("string[@name=\"Protocol Name\"]");
+            XmlNode? protocolNode = xmlNode.SelectSingleNode("string[@name=\"Protocol Name\"]");
             if (protocolNode == null)
                 throw new FileFormatException($"Protocol node not found");
 
@@ -158,7 +158,7 @@ namespace mRemoteNG.Config.Serializers.MiscSerializers
         private string GetDescriptionFromNode(XmlNode xmlNode)
         {
             string description = string.Empty;
-            XmlNode descNode = xmlNode.SelectSingleNode("array[@name=\"Description\"]");
+            XmlNode? descNode = xmlNode.SelectSingleNode("array[@name=\"Description\"]");
             foreach(XmlNode n in descNode.ChildNodes)
             {
                 description += n.InnerText + " ";

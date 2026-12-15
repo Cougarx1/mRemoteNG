@@ -415,7 +415,7 @@ namespace mRemoteNG.UI.Window
 
                 ToolStrip propertyGridToolStrip = new();
 
-                ToolStrip toolStrip = null;
+                ToolStrip? toolStrip = null;
                 foreach (Control control in _pGrid.Controls)
                 {
                     toolStrip = control as ToolStrip;
@@ -455,7 +455,7 @@ namespace mRemoteNG.UI.Window
             }
         }
 
-        private void Config_Load(object sender, EventArgs e)
+        private void Config_Load(object? sender, EventArgs e)
         {
             _themeManager = ThemeManager.getInstance();
             _themeManager.ThemeChanged += ApplyTheme;
@@ -464,18 +464,18 @@ namespace mRemoteNG.UI.Window
             _pGrid.HelpVisible = Settings.Default.ShowConfigHelpText;
         }
 
-        private void Config_SystemColorsChanged(object sender, EventArgs e)
+        private void Config_SystemColorsChanged(object? sender, EventArgs e)
         {
             AddToolStripItems();
         }
 
-        private void PGrid_PropertyValueChanged(object s, PropertyValueChangedEventArgs e)
+        private void PGrid_PropertyValueChanged(object? s, PropertyValueChangedEventArgs e)
         {
             try
             {
                 if (e.ChangedItem.Label == Language.Icon)
                 {
-                    Icon conIcon = ConnectionIcon.FromString(_pGrid.SelectedConnectionInfo.Icon);
+                    Icon? conIcon = ConnectionIcon.FromString(_pGrid.SelectedConnectionInfo.Icon);
                     if (conIcon != null)
                         _btnIcon.Image = conIcon.ToBitmap();
                 }
@@ -492,38 +492,38 @@ namespace mRemoteNG.UI.Window
             }
         }
 
-        private void PGrid_PropertySortChanged(object sender, EventArgs e)
+        private void PGrid_PropertySortChanged(object? sender, EventArgs e)
         {
             if (_pGrid.PropertySort == PropertySort.CategorizedAlphabetical)
                 _pGrid.PropertySort = PropertySort.Categorized;
         }
 
-        private void BtnShowProperties_Click(object sender, EventArgs e)
+        private void BtnShowProperties_Click(object? sender, EventArgs e)
         {
             ShowConnectionProperties();
         }
 
-        private void BtnShowInheritance_Click(object sender, EventArgs e)
+        private void BtnShowInheritance_Click(object? sender, EventArgs e)
         {
             ShowInheritanceProperties();
         }
 
-        private void BtnShowDefaultProperties_Click(object sender, EventArgs e)
+        private void BtnShowDefaultProperties_Click(object? sender, EventArgs e)
         {
             ShowDefaultConnectionProperties();
         }
 
-        private void BtnShowDefaultInheritance_Click(object sender, EventArgs e)
+        private void BtnShowDefaultInheritance_Click(object? sender, EventArgs e)
         {
             ShowDefaultInheritanceProperties();
         }
 
-        private void BtnHostStatus_Click(object sender, EventArgs e)
+        private void BtnHostStatus_Click(object? sender, EventArgs e)
         {
             SetHostStatus(_pGrid.SelectedObject);
         }
 
-        private void BtnIcon_Click(object sender, MouseEventArgs e)
+        private void BtnIcon_Click(object? sender, MouseEventArgs e)
         {
             try
             {
@@ -551,19 +551,19 @@ namespace mRemoteNG.UI.Window
             }
         }
 
-        private void IconMenu_Click(object sender, EventArgs e)
+        private void IconMenu_Click(object? sender, EventArgs e)
         {
             try
             {
                 ConnectionInfo connectionInfo = (ConnectionInfo)_pGrid.SelectedObject;
                 if (connectionInfo == null) return;
 
-                ToolStripMenuItem selectedMenuItem = (ToolStripMenuItem)sender;
+                ToolStripMenuItem? selectedMenuItem = (ToolStripMenuItem?)sender;
 
-                string iconName = selectedMenuItem?.Text;
+                string? iconName = selectedMenuItem?.Text;
                 if (string.IsNullOrEmpty(iconName)) return;
 
-                Icon connectionIcon = ConnectionIcon.FromString(iconName);
+                Icon? connectionIcon = ConnectionIcon.FromString(iconName);
                 if (connectionIcon == null) return;
 
                 _btnIcon.Image = connectionIcon.ToBitmap();
@@ -585,9 +585,9 @@ namespace mRemoteNG.UI.Window
 
         private Thread _pThread;
 
-        private void CheckHostAlive(object hostName)
+        private void CheckHostAlive(object? hostName)
         {
-            if (string.IsNullOrEmpty(hostName as string))
+            if (hostName is not string hostname || string.IsNullOrEmpty(hostname))
             {
                 ShowStatusImage(Properties.Resources.HostStatus_Off);
                 return;
@@ -597,7 +597,7 @@ namespace mRemoteNG.UI.Window
 
             try
             {
-                PingReply pReply = pingSender.Send((string)hostName);
+                PingReply pReply = pingSender.Send(hostname);
                 if (pReply?.Status == IPStatus.Success)
                 {
                     if ((string)_btnHostStatus.Tag == "checking")
@@ -668,12 +668,12 @@ namespace mRemoteNG.UI.Window
 
         #region Event Handlers
 
-        private void PropertyGridContextMenu_Opening(object sender, System.ComponentModel.CancelEventArgs e)
+        private void PropertyGridContextMenu_Opening(object? sender, System.ComponentModel.CancelEventArgs e)
         {
             try
             {
                 _propertyGridContextMenuShowHelpText.Checked = Settings.Default.ShowConfigHelpText;
-                GridItem gridItem = _pGrid.SelectedGridItem;
+                GridItem? gridItem = _pGrid.SelectedGridItem;
                 _propertyGridContextMenuReset.Enabled = Convert.ToBoolean(_pGrid.SelectedObject != null &&
                                                                           gridItem?.PropertyDescriptor != null &&
                                                                           gridItem.PropertyDescriptor.CanResetValue(_pGrid.SelectedObject));
@@ -684,11 +684,11 @@ namespace mRemoteNG.UI.Window
             }
         }
 
-        private void PropertyGridContextMenuReset_Click(object sender, EventArgs e)
+        private void PropertyGridContextMenuReset_Click(object? sender, EventArgs e)
         {
             try
             {
-                GridItem gridItem = _pGrid.SelectedGridItem;
+                GridItem? gridItem = _pGrid.SelectedGridItem;
                 if (_pGrid.SelectedObject != null && gridItem?.PropertyDescriptor != null &&
                     gridItem.PropertyDescriptor.CanResetValue(_pGrid.SelectedObject))
                 {
@@ -701,12 +701,12 @@ namespace mRemoteNG.UI.Window
             }
         }
 
-        private void PropertyGridContextMenuShowHelpText_Click(object sender, EventArgs e)
+        private void PropertyGridContextMenuShowHelpText_Click(object? sender, EventArgs e)
         {
             _propertyGridContextMenuShowHelpText.Checked = !_propertyGridContextMenuShowHelpText.Checked;
         }
 
-        private void PropertyGridContextMenuShowHelpText_CheckedChanged(object sender, EventArgs e)
+        private void PropertyGridContextMenuShowHelpText_CheckedChanged(object? sender, EventArgs e)
         {
             Settings.Default.ShowConfigHelpText = _propertyGridContextMenuShowHelpText.Checked;
             _pGrid.HelpVisible = _propertyGridContextMenuShowHelpText.Checked;

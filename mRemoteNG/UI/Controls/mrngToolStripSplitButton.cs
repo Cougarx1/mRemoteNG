@@ -18,7 +18,7 @@ namespace mRemoteNG.UI.Controls
             }
         }
 
-        private void DropDown_Closing(object sender, ToolStripDropDownClosingEventArgs e)
+        private void DropDown_Closing(object? sender, ToolStripDropDownClosingEventArgs e)
         {
             if (e.CloseReason != ToolStripDropDownCloseReason.AppClicked)
             {

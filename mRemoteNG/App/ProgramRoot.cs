@@ -30,6 +30,12 @@ namespace mRemoteNG.App
         private static System.Threading.Thread? _wpfSplashThread;
         private static FrmSplashScreenNew? _wpfSplash;
 
+        // Match the installed Start shortcut before Windows groups any taskbar buttons.
+        internal const string AppUserModelId = "PraetorianSystems.mRemoteNG";
+
+        [DllImport("shell32.dll", ExactSpelling = true, CharSet = CharSet.Unicode)]
+        private static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
+
         [STAThread]
         public static void Main(string[] args)
         {
@@ -39,6 +45,10 @@ namespace mRemoteNG.App
             // handlers, EnableVisualStyles, …).  The app manifest already declares
             // PerMonitorV2 awareness; this call keeps the WinForms runtime in sync.
             Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+
+            int result = SetCurrentProcessExplicitAppUserModelID(AppUserModelId);
+            if (result < 0)
+                Debug.WriteLine($"Windows could not set the taskbar identity (0x{result:X8}).");
 
             InitializeSqliteProvider();
 
@@ -105,8 +115,8 @@ namespace mRemoteNG.App
         {
             try
             {
-                Type batteriesType = Type.GetType("SQLitePCL.Batteries_V2, SQLitePCLRaw.batteries_v2", throwOnError: false);
-                MethodInfo initMethod = batteriesType?.GetMethod("Init", BindingFlags.Public | BindingFlags.Static);
+                Type? batteriesType = Type.GetType("SQLitePCL.Batteries_V2, SQLitePCLRaw.batteries_v2", throwOnError: false);
+                MethodInfo? initMethod = batteriesType?.GetMethod("Init", BindingFlags.Public | BindingFlags.Static);
                 initMethod?.Invoke(null, null);
             }
             catch (Exception ex)

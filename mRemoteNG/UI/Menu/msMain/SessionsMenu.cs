@@ -129,19 +129,19 @@ namespace mRemoteNG.UI.Menu
             }
         }
 
-        private void SessionsMenu_DropDownOpening(object sender, EventArgs e)
+        private void SessionsMenu_DropDownOpening(object? sender, EventArgs e)
         {
             // Update state when menu is opened (for visual feedback)
             UpdateMenuState();
         }
 
-        private void mMenSessionsNextSession_Click(object sender, EventArgs e)
+        private void mMenSessionsNextSession_Click(object? sender, EventArgs e)
         {
             var connectionWindow = GetActiveConnectionWindow();
             connectionWindow?.NavigateToNextTab();
         }
 
-        private void mMenSessionsPreviousSession_Click(object sender, EventArgs e)
+        private void mMenSessionsPreviousSession_Click(object? sender, EventArgs e)
         {
             var connectionWindow = GetActiveConnectionWindow();
             connectionWindow?.NavigateToPreviousTab();

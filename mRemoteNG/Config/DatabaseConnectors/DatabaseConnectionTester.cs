@@ -10,11 +10,14 @@ namespace mRemoteNG.Config.DatabaseConnectors
     [SupportedOSPlatform("windows")]
     public class DatabaseConnectionTester
     {
-        public async Task<ConnectionTestResult> TestConnectivity(string type, string server, string database, string username, string password)
+        public Task<ConnectionTestResult> TestConnectivity(string type, string server, string database, string username, string password)
+            => TestConnectivity(type, server, database, username, password, false);
+
+        public async Task<ConnectionTestResult> TestConnectivity(string type, string server, string database, string username, string password, bool trustServerCertificate)
         {
             try
             {
-                using IDatabaseConnector dbConnector = DatabaseConnectorFactory.DatabaseConnector(type, server, database, username, password);
+                using IDatabaseConnector dbConnector = DatabaseConnectorFactory.DatabaseConnector(type, server, database, username, password, trustServerCertificate);
                 await dbConnector.ConnectAsync();
                 return ConnectionTestResult.ConnectionSucceded;
             }

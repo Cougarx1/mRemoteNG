@@ -63,7 +63,7 @@ namespace mRemoteNG.UI.Controls
             Invalidate();
         }
 
-        private void NG_DrawItem(object sender, DrawItemEventArgs e)
+        private void NG_DrawItem(object? sender, DrawItemEventArgs e)
         {
             int index = e.Index >= 0 ? e.Index : 0;
             Brush itemBrush = new SolidBrush(_themeManager.ActiveTheme.ExtendedPalette.getColor("ComboBox_Foreground"));

@@ -29,7 +29,7 @@ namespace mRemoteNG.UI.Controls
             _comboBox.Items.Clear();
         }
 
-        private void ComboBox_PreviewKeyDown(object sender, PreviewKeyDownEventArgs e)
+        private void ComboBox_PreviewKeyDown(object? sender, PreviewKeyDownEventArgs e)
         {
             if (e.KeyCode == Keys.Enter & _comboBox.DroppedDown)
             {
@@ -58,7 +58,7 @@ namespace mRemoteNG.UI.Controls
                     // Items can't be removed from the ComboBox while it is dropped down without possibly causing
                     // an exception so we must close it, delete the item, and then drop it down again. When we
                     // close it programmatically, the SelectedItem may revert to Nothing, so we must save it first.
-                    object item = _comboBox.SelectedItem;
+                    object? item = _comboBox.SelectedItem;
                     _comboBox.DroppedDown = false;
                     _comboBox.Items.Remove(item);
                     _comboBox.SelectedIndex = -1;
@@ -72,7 +72,7 @@ namespace mRemoteNG.UI.Controls
             }
         }
 
-        private void ComboBox_SelectedIndexChanged(object sender, EventArgs e)
+        private void ComboBox_SelectedIndexChanged(object? sender, EventArgs e)
         {
             if (!(_comboBox.SelectedItem is HistoryItem))
             {
@@ -83,15 +83,15 @@ namespace mRemoteNG.UI.Controls
             OnProtocolChanged(new ProtocolChangedEventArgs(historyItem.ConnectionInfo.Protocol));
         }
 
-        private static void ComboBox_DrawItem(object sender, DrawItemEventArgs e)
+        private static void ComboBox_DrawItem(object? sender, DrawItemEventArgs e)
         {
-            ComboBox comboBox = sender as ComboBox;
+            ComboBox? comboBox = sender as ComboBox;
             if (comboBox == null)
             {
                 return;
             }
 
-            object drawItem = comboBox.Items[e.Index];
+            object? drawItem = comboBox.Items[e.Index];
 
             string drawString;
             if (drawItem is HistoryItem)
@@ -110,7 +110,7 @@ namespace mRemoteNG.UI.Controls
             e.DrawFocusRectangle();
         }
 
-        private struct HistoryItem : IEquatable<HistoryItem>
+        internal struct HistoryItem : IEquatable<HistoryItem>
         {
             public ConnectionInfo ConnectionInfo { get; set; }
 
@@ -126,6 +126,12 @@ namespace mRemoteNG.UI.Controls
                     return false;
                 }
 
+                if (ConnectionInfo.Protocol == ProtocolType.Terminal &&
+                    ConnectionInfo.OverrideAliasPort != other.ConnectionInfo.OverrideAliasPort)
+                {
+                    return false;
+                }
+
                 return ConnectionInfo.Protocol == other.ConnectionInfo.Protocol;
             }
 
@@ -137,7 +143,9 @@ namespace mRemoteNG.UI.Controls
             public string ToString(bool includeProtocol)
             {
                 string port = string.Empty;
-                if (ConnectionInfo.Port != ConnectionInfo.GetDefaultPort())
+                if (ConnectionInfo.Port != ConnectionInfo.GetDefaultPort() ||
+                    (ConnectionInfo.Protocol == ProtocolType.Terminal &&
+                     ConnectionInfo.Port == 22 && ConnectionInfo.OverrideAliasPort))
                 {
                     port = $":{ConnectionInfo.Port}";
                 }

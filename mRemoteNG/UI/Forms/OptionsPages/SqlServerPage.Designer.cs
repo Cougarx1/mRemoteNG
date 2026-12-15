@@ -51,7 +51,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             numericUpDown1 = new System.Windows.Forms.NumericUpDown();
             tabPage3 = new System.Windows.Forms.TabPage();
             tableLayoutPanel3 = new System.Windows.Forms.TableLayoutPanel();
-            mrngCheckBox5 = new MrngCheckBox();
+            chkTrustServerCertificate = new MrngCheckBox();
             mrngLabel7 = new MrngLabel();
             mrngTextBox5 = new MrngTextBox();
             mrngLabel3 = new MrngLabel();
@@ -508,7 +508,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             tableLayoutPanel3.ColumnCount = 2;
             tableLayoutPanel3.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 160F));
             tableLayoutPanel3.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            tableLayoutPanel3.Controls.Add(mrngCheckBox5, 1, 8);
+            tableLayoutPanel3.Controls.Add(chkTrustServerCertificate, 1, 8);
             tableLayoutPanel3.Controls.Add(mrngLabel7, 0, 8);
             tableLayoutPanel3.Controls.Add(mrngTextBox5, 1, 7);
             tableLayoutPanel3.Controls.Add(mrngLabel3, 0, 7);
@@ -542,17 +542,17 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             tableLayoutPanel3.Size = new System.Drawing.Size(458, 233);
             tableLayoutPanel3.TabIndex = 23;
             // 
-            // mrngCheckBox5
+            // chkTrustServerCertificate
             // 
-            mrngCheckBox5._mice = MrngCheckBox.MouseState.OUT;
-            mrngCheckBox5.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left;
-            mrngCheckBox5.AutoSize = true;
-            mrngCheckBox5.Font = new System.Drawing.Font("Segoe UI", 8.25F);
-            mrngCheckBox5.Location = new System.Drawing.Point(163, 211);
-            mrngCheckBox5.Name = "mrngCheckBox5";
-            mrngCheckBox5.Size = new System.Drawing.Size(15, 20);
-            mrngCheckBox5.TabIndex = 33;
-            mrngCheckBox5.UseVisualStyleBackColor = true;
+            chkTrustServerCertificate._mice = MrngCheckBox.MouseState.OUT;
+            chkTrustServerCertificate.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left;
+            chkTrustServerCertificate.AutoSize = true;
+            chkTrustServerCertificate.Font = new System.Drawing.Font("Segoe UI", 8.25F);
+            chkTrustServerCertificate.Location = new System.Drawing.Point(163, 211);
+            chkTrustServerCertificate.Name = "chkTrustServerCertificate";
+            chkTrustServerCertificate.Size = new System.Drawing.Size(15, 20);
+            chkTrustServerCertificate.TabIndex = 33;
+            chkTrustServerCertificate.UseVisualStyleBackColor = true;
             // 
             // mrngLabel7
             // 
@@ -1000,10 +1000,11 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             // 
             // lblTestConnectionResults
             // 
-            lblTestConnectionResults.AutoSize = true;
-            lblTestConnectionResults.Location = new System.Drawing.Point(17, 289);
+            lblTestConnectionResults.AutoSize = false;
+            lblTestConnectionResults.AutoEllipsis = true;
+            lblTestConnectionResults.Location = new System.Drawing.Point(9, 284);
             lblTestConnectionResults.Name = "lblTestConnectionResults";
-            lblTestConnectionResults.Size = new System.Drawing.Size(124, 13);
+            lblTestConnectionResults.Size = new System.Drawing.Size(230, 39);
             lblTestConnectionResults.TabIndex = 31;
             lblTestConnectionResults.Text = "Test connection details";
             // 
@@ -1016,6 +1017,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             btnTestConnection.TabIndex = 30;
             btnTestConnection.Text = "Test Connection";
             btnTestConnection.UseVisualStyleBackColor = true;
+            btnTestConnection.Click += btnTestConnection_Click;
             // 
             // btnExpandOptions
             // 
@@ -1204,10 +1206,10 @@ namespace mRemoteNG.UI.Forms.OptionsPages
         private System.Windows.Forms.TabControl tabCtrlSQL;
         private System.Windows.Forms.TabPage tabPage1;
         private System.Windows.Forms.TableLayoutPanel pnlSQLCon;
-        private MrngComboBox txtSQLAuthType;
+        internal MrngComboBox txtSQLAuthType;
         internal MrngLabel lblSQLAuthType;
         internal MrngLabel lblSQLType;
-        private MrngComboBox txtSQLType;
+        internal MrngComboBox txtSQLType;
         internal MrngLabel lblSQLServer;
         internal MrngLabel lblSQLUsername;
         internal MrngLabel lblSQLPassword;
@@ -1237,7 +1239,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
         private MrngComboBox mrngComboBox2;
         private MrngCheckBox mrngCheckBox2;
         internal MrngLabel mrngLabel12;
-        private MrngCheckBox mrngCheckBox5;
+        private MrngCheckBox chkTrustServerCertificate;
         internal MrngLabel mrngLabel7;
         internal MrngTextBox mrngTextBox5;
         internal MrngLabel mrngLabel3;

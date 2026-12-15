@@ -125,8 +125,8 @@ namespace mRemoteNG.Tools
 
         private bool Equals(Optional<T> other)
         {
-            T otherObj = other.FirstOrDefault();
-            T thisObj = _optional.FirstOrDefault();
+            T? otherObj = other.FirstOrDefault();
+            T? thisObj = _optional.FirstOrDefault();
             if (thisObj == null && otherObj == null)
                 return true;
             if (thisObj == null)

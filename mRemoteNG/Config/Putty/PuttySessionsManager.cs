@@ -155,7 +155,7 @@ namespace mRemoteNG.Config.Putty
 
         public event NotifyCollectionChangedEventHandler PuttySessionsCollectionChanged;
 
-        protected void RaisePuttySessionCollectionChangedEvent(object sender, NotifyCollectionChangedEventArgs args)
+        protected void RaisePuttySessionCollectionChangedEvent(object? sender, NotifyCollectionChangedEventArgs args)
         {
             PuttySessionsCollectionChanged?.Invoke(sender, args);
         }

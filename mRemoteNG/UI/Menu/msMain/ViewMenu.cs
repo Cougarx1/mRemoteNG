@@ -42,6 +42,12 @@ namespace mRemoteNG.UI.Menu
             _panelAdder = new PanelAdder();
         }
 
+        [System.Diagnostics.CodeAnalysis.MemberNotNull(
+            nameof(_mMenViewAddConnectionPanel), nameof(_mMenViewConnectionPanels), nameof(_mMenViewSep1),
+            nameof(_mMenViewFileMenu), nameof(_mMenViewErrorsAndInfos), nameof(_mMenViewResetLayout),
+            nameof(_mMenViewLockToolbars), nameof(_mMenViewSep2), nameof(_mMenViewQuickConnectToolbar),
+            nameof(_mMenReconnectAll), nameof(_mMenViewExtAppsToolbar), nameof(_mMenViewMultiSshToolbar),
+            nameof(_mMenViewFullscreen))]
         private void Initialize()
         {
             _mMenViewAddConnectionPanel = new ToolStripMenuItem();
@@ -217,13 +223,13 @@ namespace mRemoteNG.UI.Menu
             _mMenViewConnectionPanels.Visible = _mMenViewConnectionPanels.DropDownItems.Count > 0;
         }
 
-        private void ConnectionPanelMenuItem_Click(object sender, EventArgs e)
+        private void ConnectionPanelMenuItem_Click(object? sender, EventArgs e)
         {
             ((BaseWindow)((ToolStripMenuItem)sender).Tag).Show(MainForm.pnlDock);
             ((BaseWindow)((ToolStripMenuItem)sender).Tag).Focus();
         }
 
-        private void mMenViewErrorsAndInfos_Click(object sender, EventArgs e)
+        private void mMenViewErrorsAndInfos_Click(object? sender, EventArgs e)
         {
             if (_mMenViewErrorsAndInfos.Checked == false)
             {
@@ -237,7 +243,7 @@ namespace mRemoteNG.UI.Menu
             }
         }
 
-        private void mMenViewFileMenu_Click(object sender, EventArgs e)
+        private void mMenViewFileMenu_Click(object? sender, EventArgs e)
         {
             if (_mMenViewFileMenu.Checked == false)
             {
@@ -249,7 +255,7 @@ namespace mRemoteNG.UI.Menu
             }
         }
 
-        private void mMenViewResetLayout_Click(object sender, EventArgs e)
+        private void mMenViewResetLayout_Click(object? sender, EventArgs e)
         {
             DialogResult msgBoxResult = MessageBox.Show(Language.ConfirmResetLayout, string.Empty, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (msgBoxResult == DialogResult.Yes)
@@ -258,7 +264,7 @@ namespace mRemoteNG.UI.Menu
             }
         }
 
-        private void mMenViewLockToolbars_Click(object sender, EventArgs eventArgs)
+        private void mMenViewLockToolbars_Click(object? sender, EventArgs eventArgs)
         {
             if (_mMenViewLockToolbars.Checked)
             {
@@ -272,12 +278,12 @@ namespace mRemoteNG.UI.Menu
             }
         }
 
-        private void mMenViewAddConnectionPanel_Click(object sender, EventArgs e)
+        private void mMenViewAddConnectionPanel_Click(object? sender, EventArgs e)
         {
             _panelAdder.AddPanel();
         }
 
-        private void mMenViewExtAppsToolbar_Click(object sender, EventArgs e)
+        private void mMenViewExtAppsToolbar_Click(object? sender, EventArgs e)
         {
             if (_mMenViewExtAppsToolbar.Checked)
             {
@@ -293,7 +299,7 @@ namespace mRemoteNG.UI.Menu
             }
         }
 
-        private void mMenViewQuickConnectToolbar_Click(object sender, EventArgs e)
+        private void mMenViewQuickConnectToolbar_Click(object? sender, EventArgs e)
         {
             if (_mMenViewQuickConnectToolbar.Checked)
             {
@@ -309,7 +315,7 @@ namespace mRemoteNG.UI.Menu
             }
         }
 
-        private void mMenViewMultiSSHToolbar_Click(object sender, EventArgs e)
+        private void mMenViewMultiSSHToolbar_Click(object? sender, EventArgs e)
         {
             if (_mMenViewMultiSshToolbar.Checked)
             {
@@ -325,13 +331,13 @@ namespace mRemoteNG.UI.Menu
             }
         }
 
-        private void mMenViewFullscreen_Click(object sender, EventArgs e)
+        private void mMenViewFullscreen_Click(object? sender, EventArgs e)
         {
             FullscreenHandler.Value = !FullscreenHandler.Value;
             _mMenViewFullscreen.Checked = FullscreenHandler.Value;
         }
 
-        private void mMenReconnectAll_Click(object sender, EventArgs e)
+        private void mMenReconnectAll_Click(object? sender, EventArgs e)
         {
             if (Runtime.WindowList == null || Runtime.WindowList.Count == 0) return;
             foreach (BaseWindow window in Runtime.WindowList)

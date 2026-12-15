@@ -79,7 +79,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             listPalette.FormatCell += ListPalette_FormatCell; //Color cell formatter
         }
 
-        private void ListPalette_FormatCell(object sender, FormatCellEventArgs e)
+        private void ListPalette_FormatCell(object? sender, FormatCellEventArgs e)
         {
             if (e.ColumnIndex != ColorCol.Index) return;
             PseudoKeyColor colorElem = (PseudoKeyColor)e.Model;
@@ -153,7 +153,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
 
             btnThemeNew.Enabled = true;
 
-            ThemeInfo selectedTheme = (ThemeInfo)cboTheme.SelectedItem;
+            ThemeInfo? selectedTheme = (ThemeInfo?)cboTheme.SelectedItem;
 
             if (selectedTheme != null && selectedTheme.IsExtendable)
             {
@@ -176,7 +176,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        private void ListPalette_CellClick(object sender, CellClickEventArgs e)
+        private void ListPalette_CellClick(object? sender, CellClickEventArgs e)
         {
             PseudoKeyColor colorElem = (PseudoKeyColor)e.Model;
 

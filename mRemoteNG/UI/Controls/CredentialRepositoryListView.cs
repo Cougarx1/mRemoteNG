@@ -54,7 +54,7 @@ namespace mRemoteNG.UI.Controls
             objectListView1.MouseDoubleClick += ObjectListView1OnMouseDoubleClick;
         }
 
-        private void OnRepositoriesUpdated(object sender, CollectionUpdatedEventArgs<ICredentialRepository> args)
+        private void OnRepositoriesUpdated(object? sender, CollectionUpdatedEventArgs<ICredentialRepository> args)
         {
             SetListObjects(CredentialRepositoryList.CredentialProviders);
         }
@@ -65,12 +65,12 @@ namespace mRemoteNG.UI.Controls
             objectListView1.SetObjects(filteredRepositories);
         }
 
-        private void ObjectListView1OnMouseDoubleClick(object sender, MouseEventArgs mouseEventArgs)
+        private void ObjectListView1OnMouseDoubleClick(object? sender, MouseEventArgs mouseEventArgs)
         {
             if (mouseEventArgs.Clicks < 2) return;
             OLVColumn column;
             OLVListItem listItem = objectListView1.GetItemAt(mouseEventArgs.X, mouseEventArgs.Y, out column);
-            ICredentialRepository clickedNode = listItem.RowObject as ICredentialRepository;
+            ICredentialRepository? clickedNode = listItem.RowObject as ICredentialRepository;
             if (clickedNode == null) return;
             DoubleClickHandler?.Invoke(clickedNode);
         }

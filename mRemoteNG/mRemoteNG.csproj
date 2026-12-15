@@ -1,7 +1,8 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <Platforms>x64;arm64</Platforms>
+    
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
     <NoWarn>$(NoWarn);NU1701</NoWarn>
   </PropertyGroup>
@@ -13,11 +14,11 @@
     <TransformOutOfDateOnly>false</TransformOutOfDateOnly>
     <OverwriteReadOnlyOutputFiles>true</OverwriteReadOnlyOutputFiles>
     <ApplicationIcon>Icons\mRemoteNG.ico</ApplicationIcon>
-    <Version>1.78.2-dev</Version>
+    <Version>1.1.0</Version>
     <Description>Multi-protocol remote connections manager</Description>
     <Copyright>$([System.DateTime]::Now.Year) mRemoteNG Dev Team, 2010-2013 Riley McArdle, 2007-2009 Felix Deimel</Copyright>
     <PackageLicenseFile>COPYING.TXT</PackageLicenseFile>
-    <PackageProjectUrl>https://mremoteng.org/</PackageProjectUrl>
+    <PackageProjectUrl>https://github.com/Cougarx1/mRemoteNG</PackageProjectUrl>
     <Platforms>x64;arm64</Platforms>
     <Configurations>Debug;Release;Release Self-Contained;Deploy to github</Configurations>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
@@ -28,7 +29,7 @@
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
     <SignAssembly>False</SignAssembly>
     <Title>Multi-Remote Next Generation Connection Manager</Title>
-    <RepositoryUrl>https://github.com/mRemoteNG/mRemoteNG.git</RepositoryUrl>
+    <RepositoryUrl>https://github.com/Cougarx1/mRemoteNG.git</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <StartupObject>mRemoteNG.App.ProgramRoot</StartupObject>
     <ProduceReferenceAssembly>True</ProduceReferenceAssembly>
@@ -487,6 +488,9 @@
     <None Update="Schemas\mremoteng_confcons_v2_8.xsd">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Schemas\mremoteng_confcons_v2_9.xsd">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Schemas\mremoteng_confcons_v2_7.xsd">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </None>
@@ -527,6 +531,7 @@
     <ProjectReference Include="..\ObjectListView\ObjectListView.NetCore.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Resource Include="..\branding\PraetorianSystems\PS_Logo.png" Link="Branding\PS_Logo.png" />
     <Resource Include="UI\Font\HandelGotDBol.ttf">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>
@@ -541,6 +546,8 @@
       <CustomToolNamespace>mRemoteNG.Resources.Language</CustomToolNamespace>
       <LastGenOutput>Language.Designer.cs</LastGenOutput>
     </EmbeddedResource>
+    <EmbeddedResource Include="Connection\Protocol\PowerShell\PowerShellCredentialBootstrap.ps1"
+                      LogicalName="mRemoteNG.Connection.Protocol.PowerShell.PowerShellCredentialBootstrap.ps1" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Update="chromiumembeddedframework.runtime.win-x64" Version="149.0.6" />
@@ -569,6 +576,8 @@
   </PropertyGroup>
   <Target Name="CopyPackageAssembliesToSubFolder" AfterTargets="ResolveReferences">
     <ItemGroup>
+      <!-- The flat Assemblies directory can hold only the SNI binary for this platform. -->
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'$(Platform)' == 'x64' and '%(ReferenceCopyLocalPaths.Filename)' == 'Microsoft.Data.SqlClient.SNI' and !$([System.String]::Copy('%(ReferenceCopyLocalPaths.FullPath)').ToLowerInvariant().Contains('win-x64'))" />
       <ReferenceCopyLocalPaths Condition=" '%(ReferenceCopyLocalPaths.NuGetPackageId)' != '' and '%(ReferenceCopyLocalPaths.Filename)' != 'e_sqlite3' and '%(ReferenceCopyLocalPaths.Filename)' != 'libe_sqlite3' " Update="%(ReferenceCopyLocalPaths)" DestinationSubDirectory="Assemblies\" />
     </ItemGroup>
   </Target>

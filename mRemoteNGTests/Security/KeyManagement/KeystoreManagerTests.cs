@@ -29,6 +29,17 @@ namespace mRemoteNGTests.Security.KeyManagement
         }
 
         [Test]
+        public void DeriveKey_PreservesPbkdf2Sha256Compatibility()
+        {
+            using var password = "password".ConvertToSecureString();
+            var derive = typeof(KeystoreManager).GetMethod("DeriveKey",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            var key = (byte[])derive.Invoke(null, new object[] { password, System.Text.Encoding.UTF8.GetBytes("salt"), 1 });
+            Assert.That(Convert.ToHexString(key), Is.EqualTo(
+                "120FB6CFFCF8B32C43E7225256C4F837A86548C92CCC35480805987CB70BE17B"));
+        }
+
+        [Test]
         public void Exists_ReturnsFalse_WhenNoKeystoreFile()
         {
             Assert.That(_manager.Exists, Is.False);
