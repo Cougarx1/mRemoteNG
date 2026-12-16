@@ -1,22 +1,22 @@
 <p align="center"><img src="branding/PraetorianSystems/PS_Logo.png" width="88" alt="Praetorian Systems"></p>
 
-# mRemoteNG 1.1.1 · Praetorian Systems Edition
+# mRemoteNG 1.1.2 · Praetorian Systems Edition
 
-[Download the Windows x64 installer](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.1/mRemoteNG-1.1.1-x64.msi) · [SHA-256](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.1/mRemoteNG-1.1.1-x64.msi.sha256) · [Source](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.1/mRemoteNG-1.1.1-source.zip) · [Notices](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.1/mRemoteNG-1.1.1-notices.txt) · [Release notes](https://github.com/Cougarx1/mRemoteNG/releases/tag/v1.1.1)
+[Download the Windows x64 installer](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.2/mRemoteNG-1.1.2-x64.msi) · [SHA-256](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.2/mRemoteNG-1.1.2-x64.msi.sha256) · [Source](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.2/mRemoteNG-1.1.2-source.zip) · [Notices](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.2/mRemoteNG-1.1.2-notices.txt) · [Release notes](https://github.com/Cougarx1/mRemoteNG/releases/tag/v1.1.2)
 
 Use [Install or update](#install-or-update) to check prerequisites and publisher trust. Keep the [distribution information](DISTRIBUTION.md) and accompanying notices with the installer.
 
 This product includes software developed by vbAccelerator ( http://vbaccelerator.com/).
 
-Use local XML or a compatible SQL Server 3.1 database with revision and alias-port metadata. Saving requires write permission and Read only must be off. Legacy 3.0 and reduced 3.1 or 3.2 layouts open for viewing only. Opening a source does not migrate it. MySQL is in development and outside 1.1.1 support.
+Local XML and compatible SQL Server 3.1 databases support editing. Legacy 3.0 and reduced 3.1 databases open for viewing only. Reduced 3.2 and 3.6 databases open read-only by default. Editing them requires a separately qualified database, an [administrator-installed binding](mRemoteNGInstaller/Praetorian/SQL-BINDING.md) and exclusive write access for Praetorian. Setup clears the binding on launcher installation, full repair and removal. Opening a database does not migrate it. MySQL remains in development.
 
-SQL saves preserve changes made to other records and report conflicting changes to the same record. If a conflict occurs, export a private recovery copy before reloading and reapplying your edits. Older writers may lack these checks. Validation covered two application processes using disposable SQL Server LocalDB. Separate desktop installations on a LAN, certificate negotiation over TCP and recovery during actual Windows sign-out remain unverified.
+Native 3.1 saves preserve changes to other records and detect conflicts on the same record. On a bound reduced database, any stale snapshot blocks saving the whole tree. Export a private recovery copy before reloading and reapplying edits. Validation used synthetic data with LocalDB and encrypted TCP on one machine. Separate workstations, representative network performance and recovery during Windows sign-out remain unverified.
 
 Newly saved SQL login passwords use Windows user protection. Shared destination, gateway and proxy passwords use the legacy format. With the default root password, database readers can recover those passwords. Restrict database access to trusted users and avoid storing shared credentials.
 
 The default color, gateway inheritance, drive redirection and OpenBao settings load on startup. During a blocked save, export a recovery copy and stay open. Windows session end attempts a private session-recovery XML file in the settings directory when edits are pending. A forced termination can prevent that copy. Open recovery files separately and review them before merging changes.
 
-**Known issue for 1.1.1** — WebView2 can keep temporary browser files open during cleanup. Some files may remain. A fix is scheduled for a subsequent maintenance release.
+**Known issue for 1.1.2** — WebView2 can keep temporary browser files open during cleanup. Some files may remain. A fix is scheduled for a subsequent maintenance release.
 
 **Multi-Remote Next Generation Connection Manager** for Windows x64. Published by **Praetorian Systems**, this edition builds on the open-source mRemoteNG project. Its version numbers are independent of upstream releases.
 
@@ -25,9 +25,9 @@ The default color, gateway inheritance, drive redirection and OpenBao settings l
 ## Install or update
 
 1. Use a supported x64 Windows system. Install the [Microsoft .NET 10 Desktop Runtime for x64](https://dotnet.microsoft.com/download/dotnet/10.0) at 10.0.16 or a later 10.0 servicing level and the [Microsoft Visual C++ x64 Redistributable](https://aka.ms/vs/18/release/vc_redist.x64.exe). RDP requires the Windows Remote Desktop client control.
-2. Download the Windows x64 installer and checksum from the [1.1.1 release](https://github.com/Cougarx1/mRemoteNG/releases/tag/v1.1.1). Verify the Praetorian Systems publisher and timestamp before running the file. The private signing chain may be unrecognized outside managed environments. If validation fails, stop and consult your administrator. Compare the published SHA-256 with the output of `Get-FileHash .\mRemoteNG-1.1.1-x64.msi`. Use this repository for manual updates. The upstream updater is disabled.
-3. Back up connection files, settings and recovery material. Resolve pending saves before closing the app. Close mRemoteNG and run the 1.1.1 MSI directly over 1.1.0. Keep the existing installation in place. Run the MSI with administrator approval and launch **Praetorian Systems → mRemoteNG** from Start or **mRemoteNG - Praetorian Systems** on the desktop.
-4. For unattended installation from an elevated prompt, run `msiexec /i mRemoteNG-1.1.1-x64.msi /qn /L*v install.log`. Use Windows Installed apps to repair or remove this edition. Keep a backup before reverting. Older clients may be unable to read saved database credentials.
+2. Download the Windows x64 installer and checksum from the [1.1.2 release](https://github.com/Cougarx1/mRemoteNG/releases/tag/v1.1.2). Verify the Praetorian Systems publisher and timestamp before running the file. The private signing chain may be unrecognized outside managed environments. If validation fails, stop and consult your administrator. Compare the published SHA-256 with the output of `Get-FileHash .\mRemoteNG-1.1.2-x64.msi`. Use this repository for manual updates. The upstream updater is disabled.
+3. Back up connection files, settings and recovery material. Resolve pending saves before closing the app. Close mRemoteNG and run the 1.1.2 MSI directly over 1.1.1. Direct upgrades from 1.1.0 have not been qualified. Keep the existing installation in place. Run the MSI with administrator approval and launch **Praetorian Systems → mRemoteNG** from Start or **mRemoteNG - Praetorian Systems** on the desktop.
+4. For unattended installation from an elevated prompt, run `msiexec /i mRemoteNG-1.1.2-x64.msi /qn /L*v install.log`. Use Windows Installed apps to repair or remove this edition. Keep a backup before reverting. Older clients may be unable to read saved database credentials.
 
 The default installation directory is `%ProgramFiles%\Praetorian Systems\mRemoteNG`. This edition keeps its own profile under `%APPDATA%\Praetorian Systems\mRemoteNG` and local data under `%LOCALAPPDATA%\Praetorian Systems\mRemoteNG`. A fresh profile starts with local XML storage and SQL disabled.
 
@@ -41,9 +41,9 @@ The default installation directory is `%ProgramFiles%\Praetorian Systems\mRemote
 
 In **File → Options → SQL Server**, enable SQL and open **Advanced**. Enter the server and choose Windows or SQL Server authentication. Under **Connection Properties**, the database defaults to `mRemoteNG`. Enter a custom name if needed. Use an existing, compatible database. **Test Connection** attempts to open the selected database using the pending fields. It leaves the saved profile and current tree alone. Successful access does not establish schema compatibility or write permission. Use **Apply** or **OK** to load the source after saving current edits.
 
-Keep certificate validation enabled. The trust exception is specific to a server and bypasses server identity checks. Database login passwords saved by this edition use Windows user protection. Keep recovery material separately. Shared SQL connection records still use legacy protection. Avoid storing sensitive credentials in these records.
+For a bound database, leave **Trust server certificate** unchecked. Use a trusted certificate that covers the server name you enter. The trust exception is specific to a server and bypasses server identity checks. Database login passwords saved by this edition use Windows user protection. Keep recovery material separately. Shared SQL connection records still use legacy protection. Avoid storing sensitive credentials in these records.
 
-Use local XML or a compatible writable SQL 3.1 source with the necessary permissions. A read-only setting, conflicting update or paused SQL write can also prevent a save. **Stay open** to investigate or **Export recovery copy** to a private local path before changing sources. Check the copy before exiting. A recovery file can contain sensitive information and does not update the original. Discarding changes requires explicit confirmation.
+Check the database permissions and binding before editing. A read-only setting, conflicting update or paused SQL write can also prevent a save. **Stay open** to investigate or **Export recovery copy** to a private local path before changing sources. Check the copy before exiting. A recovery file can contain sensitive information and does not update the original. Discarding changes requires explicit confirmation.
 
 ## Features
 
