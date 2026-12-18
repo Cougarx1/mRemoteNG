@@ -1,4 +1,4 @@
-﻿using Microsoft.IdentityModel.Tokens;
+using Microsoft.IdentityModel.Tokens;
 
 using mRemoteNG.App.Update;
 using mRemoteNG.Config.Settings;
@@ -69,6 +69,17 @@ namespace mRemoteNG.App
             int result = SetCurrentProcessExplicitAppUserModelID(AppUserModelId);
             if (result < 0)
                 Debug.WriteLine($"Windows could not set the taskbar identity (0x{result:X8}).");
+
+            try { ProfileUpgrade.Run(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
+                System.Xml.XmlException or System.Configuration.ConfigurationErrorsException or InvalidOperationException or InvalidDataException)
+            {
+                MessageBox.Show("Unable to load the previous settings. Check your local user.config and its permissions. " +
+                    "Startup stopped to protect your preferences. (" + ex.GetType().Name + ")",
+                    "mRemoteNG", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Environment.ExitCode = 1;
+                return;
+            }
 
             InitializeSqliteProvider();
 

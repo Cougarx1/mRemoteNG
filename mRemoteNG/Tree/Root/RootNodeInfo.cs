@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using mRemoteNG.Connection;
 using mRemoteNG.Connection.Protocol;
@@ -67,6 +67,7 @@ namespace mRemoteNG.Tree.Root
         // uses them as an optimistic concurrency condition, including paired
         // NULLs for a migrated 3.0 root.
         internal Config.Connections.SqlRowVersionStore? VersionedStore { get; set; }
+        internal Config.Connections.SqlRowVersionLayout.Approval? SqlWriterOffer { get; set; }
         internal string? SqlViewReason { get; set; }
         internal Config.Connections.SqlRowBaseline? SqlRows { get; set; }
         internal Config.Connections.SqlConnectionsSaver.WriteReceipt? PendingWrite { get; set; }

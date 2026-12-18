@@ -30,6 +30,7 @@ using mRemoteNG.App.Info;
 [assembly: AssemblyVersion("<#= (string)id.Element("assemblyVersion") #>")]
 [assembly: AssemblyFileVersion("<#= version #>.0")]
 [assembly: AssemblyInformationalVersion(EditionIdentity.VersionLine + " · " + EditionIdentity.Edition)]
+[assembly: AssemblyMetadata("PraetorianBuild", "1.1.3-B4-5054455B")]
 [assembly: NeutralResourcesLanguage("en-US")]
 
 namespace mRemoteNG.App.Info

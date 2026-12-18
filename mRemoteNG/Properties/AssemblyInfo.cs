@@ -9,9 +9,10 @@ using mRemoteNG.App.Info;
 [assembly: AssemblyProduct(EditionIdentity.Product)]
 [assembly: AssemblyCopyright("(c) 2026 mRemoteNG and contributors")]
 [assembly: AssemblyConfiguration("x64")]
-[assembly: AssemblyVersion("1.1.2.0")]
-[assembly: AssemblyFileVersion("1.1.2.0")]
+[assembly: AssemblyVersion("1.1.3.0")]
+[assembly: AssemblyFileVersion("1.1.3.0")]
 [assembly: AssemblyInformationalVersion(EditionIdentity.VersionLine + " · " + EditionIdentity.Edition)]
+[assembly: AssemblyMetadata("PraetorianBuild", "1.1.3-B4-5054455B")]
 [assembly: NeutralResourcesLanguage("en-US")]
 
 namespace mRemoteNG.App.Info
@@ -21,7 +22,7 @@ namespace mRemoteNG.App.Info
         public const string Product = "mRemoteNG";
         public const string Publisher = "Praetorian Systems";
         public const string Edition = "Praetorian Systems Edition";
-        public const string VersionLine = "1.1.2";
+        public const string VersionLine = "1.1.3";
         public static bool ManualUpdatesOnly => "manual" == "manual";
     }
 }

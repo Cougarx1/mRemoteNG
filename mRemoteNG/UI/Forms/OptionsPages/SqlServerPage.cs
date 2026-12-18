@@ -167,7 +167,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             // Keep the old destination and credentials paired with the old tree
             // until the replacement database has been loaded successfully.
             var previous = (settings.SQLServerType, settings.SQLHost, settings.SQLDatabaseName,
-                settings.SQLUser, settings.SQLPass, settings.SQLReadOnly, settings.SQLTrustedCertificateHost);
+                settings.SQLUser, settings.SQLPass, settings.SQLReadOnly, settings.SQLTrustedCertificateHost, settings.SQLWriterApproval);
             try
             {
                 Runtime.ConnectionsService.PauseDatabaseWrites();
@@ -181,6 +181,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
                 settings.SQLReadOnly = chkSQLReadOnly.Checked;
                 settings.SQLTrustedCertificateHost = DatabaseType == "mssql" && chkTrustServerCertificate.Checked
                     ? txtSQLServer.Text : string.Empty;
+                if (settings.SQLReadOnly) settings.SQLWriterApproval = string.Empty;
                 ReinitializeSqlUpdater();
                 Runtime.ConnectionsService.ResumeDatabaseWrites();
             }
@@ -188,7 +189,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             {
                 settings.UseSQLServer = wasEnabled;
                 (settings.SQLServerType, settings.SQLHost, settings.SQLDatabaseName,
-                    settings.SQLUser, settings.SQLPass, settings.SQLReadOnly, settings.SQLTrustedCertificateHost) = previous;
+                    settings.SQLUser, settings.SQLPass, settings.SQLReadOnly, settings.SQLTrustedCertificateHost, settings.SQLWriterApproval) = previous;
                 throw new InvalidOperationException(Language.LoadFromSqlFailed + Environment.NewLine + ex.Message, ex);
             }
         }
@@ -248,7 +249,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
                 DisableControl(chkSQLReadOnly);
         }
 
-        private static void ReinitializeSqlUpdater()
+        private void ReinitializeSqlUpdater()
         {
             Runtime.ConnectionsService.RemoteConnectionsSyncronizer?.Dispose();
             Runtime.ConnectionsService.RemoteConnectionsSyncronizer = null!;
@@ -257,6 +258,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             {
                 if (!Runtime.ConnectionsService.ReloadSqlIfClean(() => true))
                     throw new InvalidOperationException("The tree changed during Apply. Review pending edits and try again.");
+                SqlWriterActivation.Offer(this);
                 Runtime.ConnectionsService.RemoteConnectionsSyncronizer = next;
                 next.Enable();
             }

@@ -1,18 +1,26 @@
-# mRemoteNG 1.1.2 · Praetorian Systems Edition
+# mRemoteNG 1.1.3 · Praetorian Systems Edition
 
-## Installer changes
+**Installer B6 · 14CA8EA8 · Application B4 · 5054455B · For isolated qualification. Distribution and operational acceptance are pending.**
 
-- Close the Praetorian application and back up your settings before you begin. Run the x64 MSI directly over 1.1.1. Direct upgrade from 1.1.0 has not been qualified. No manual removal is required. The upgrade uses the existing installation directory and leaves your connection files and profile in place.
-- Start the application from **Praetorian Systems → mRemoteNG** in Start or **mRemoteNG - Praetorian Systems** on the desktop. Setup manages both shortcuts. Keep the managed 1.1.1 shortcut in place for upgrade. If setup detects an unrelated shortcut, check its ownership before renaming it.
-- Interactive setup displays a completion dialog after successful installation or upgrade. For unattended installation or upgrade, run `msiexec /i mRemoteNG-1.1.2-x64.msi /qn /norestart` from an elevated prompt. Check the exit code and restart if requested.
-- The application still requires the x64 .NET 10 Desktop Runtime at 10.0.16 or a later 10.0 servicing level. The runtime is separate. Verify the signature, publisher, timestamp and published checksum. If the private signing chain is unrecognized, stop and consult your administrator.
-- A newer installed version blocks downgrades. Use Installed apps for maintenance. If setup fails, save the installer log and verify the previous installation before retrying.
+## SQL editing
 
-## Compatibility and known limitations
+On the qualified reduced SQL Server 3.2 and 3.6 rowversion layout, clear **Read only** and apply the SQL options. Confirm exclusive Praetorian writing only after the database owner has verified a recovery plan and prevented legacy clients from writing. Choose No to keep viewing. The confirmation applies to one user, SQL identity, source and schema. A machine binding takes precedence. A mismatched binding blocks editing. Applying Read only clears the interactive approval. Before servicing a bound installation, an administrator must configure the persistent RequireSqlBinding policy described in SQL-BINDING.md. Setup clears the machine authorization file when it services the launcher. The persistent policy keeps the reduced source view-only until independently rebound. Removing that policy can reactivate a previous user approval. Server aliases can share an approval. Keep certificate verification enabled.
 
-Use local XML or a compatible SQL Server 3.1 database with revision and alias-port metadata. Saving requires write permission and Read only must be off. Legacy 3.0 and reduced 3.1 layouts are view-only. Reduced 3.2 and 3.6 sources open view-only by default. Only a separately qualified, administrator-bound, exclusive Praetorian writer can edit those layouts. Setup clears that authorization on launcher installation, full repair and removal. Opening a source does not migrate it. MySQL is in development and outside 1.1.2 support.
+Edit connections and folders with normal save and reopen. The root, its protection and alias-port defaults remain fixed. Any stale row or hierarchy blocks a save. Keep pending edits open or export a private recovery copy before reloading. No automatic migration runs. Native 3.1 with revision and alias support remains separate. Legacy 3.0 and reduced 3.1 remain view-only. MySQL is outside this qualification.
 
-Native 3.1 SQL saves preserve changes to other records and report conflicting changes to the same record. On a bound reduced source, any stale snapshot blocks saving the entire tree. Other clients can overwrite newer data and must be prevented from writing. If a conflict occurs, export a private recovery copy before reloading and reapplying your edits. Older writers may lack these checks. Validation covered two application processes using disposable SQL Server LocalDB. Separate desktop installations on a LAN, certificate negotiation over TCP and recovery during actual Windows sign-out remain unverified.
+## Upgrades
+
+Close the application and back up your profile and connections. Run the x64 MSI directly over the earlier installation. Use the automatic desktop or Start menu shortcut. Interactive setup has a Finish dialog. Silent setup uses `msiexec /i mRemoteNG-1.1.3-x64.msi /qn /norestart`. Keep the x64 .NET 10 desktop runtime at 10.0.16 or later in the 10.0 servicing line. Verify the private Praetorian signature, timestamp and checksum before distribution.
+
+The first launch imports local and roaming settings from the same application identity before startup. This includes the Quick Connect protocol and both tab navigation shortcuts. Existing destination preferences win. Recovery from 1.1.1 and 1.1.2 restores missing groups and selected absent window, connection and update preferences. Explicitly saved values win, including a saved default. Review older file paths and proxy destinations before use. Prior files and the shared roaming profile are retained. Check the selected source and account before enabling SQL writes.
+
+The autosave timer and the Connections page now use the same interval. Managed settings take priority. A legacy value of 50 in the Options field was also its default. When that value is ambiguous, the client retains the old startup interval. Check the displayed minutes after upgrade. Changing the interval updates both stored values.
+
+The B6 installer keeps the B4 application files. If Windows denies access to the roaming folder during a silent upgrade, setup retries for the same non-elevated user. If that lookup also fails with access denied, only a verified, unredirected local roaming folder is eligible. During an upgrade it attempts to convert the installing user’s existing advertised Praetorian taskbar link while the old product is still registered. It keeps the original for rollback. Setup schedules the desktop and Start menu shortcuts after removal of the earlier product so that its uninstall cannot delete the new links. Both point to the installed executable. Setup does not create a taskbar pin or modify the taskbar registry. Other profiles, service installs and shell caching can affect the result. B6 still needs installed verification of both shortcuts, launch, icon, grouping and rollback. An uninstall by another administrator may leave the original user’s Links value behind.
+
+## Limitations
+
+Operational data, LAN concurrency, actual Windows sign-out recovery and the exact signed installer still need qualification. Do not apply the candidate to a production database.
 
 Newly saved SQL login passwords use Windows user protection. Shared destination, gateway and proxy passwords use the legacy format. With the default root password, database readers can recover those passwords. Restrict database access to trusted users and avoid storing shared credentials.
 

@@ -6,6 +6,7 @@
 #include <shlobj.h>
 #include <string>
 #include <cwchar>
+#include "ShortcutUpgrade.h"
 #pragma comment(lib,"msi.lib")
 #pragma comment(lib,"advapi32.lib")
 #pragma comment(lib,"shell32.lib")
@@ -37,7 +38,7 @@ bool serviced(const std::wstring& root) {
     } while(!found && FindNextFileW(search,&entry));
     FindClose(search); return found;
 }
-// Only a single detected predecessor may own the existing advertised launcher.
+// Only a single detected predecessor may own the existing launcher.
 // FindRelatedProducts runs before this action in both UI and execute sequences.
 static bool predecessorShortcut(MSIHANDLE session, const std::wstring& path) {
     wchar_t prior[MAX_GUID_CHARS + 1]{};
@@ -47,14 +48,14 @@ static bool predecessorShortcut(MSIHANDLE session, const std::wstring& path) {
 
     wchar_t product[MAX_GUID_CHARS + 1]{}, component[MAX_GUID_CHARS + 1]{};
     wchar_t feature[MAX_FEATURE_CHARS + 1]{};
-    if (MsiGetShortcutTargetW(path.c_str(), product, feature, component) != ERROR_SUCCESS ||
-        _wcsicmp(prior, product) != 0 || wcscmp(feature, L"Application") != 0 ||
-        _wcsicmp(component, L"{3E69448E-290F-5CC0-AA2B-755F9B6813BD}") != 0) return false;
+    const bool advertised = MsiGetShortcutTargetW(path.c_str(), product, feature, component) == ERROR_SUCCESS;
+    if (advertised && (_wcsicmp(prior, product) != 0 || wcscmp(feature, L"Application") != 0 ||
+        _wcsicmp(component, EditionLinks::Launcher) != 0)) return false;
 
     wchar_t related[MAX_GUID_CHARS + 1]{};
     for (DWORD i = 0; MsiEnumRelatedProductsW(L"{0FA41C93-8049-438A-9C30-4FB225B1AC94}", 0,
                                              i, related) == ERROR_SUCCESS; ++i) {
-        if (_wcsicmp(product, related) == 0) return true;
+        if (_wcsicmp(prior, related) == 0) return advertised || EditionLinks::ownsDirectShortcut(prior, path);
     }
     return false;
 }
@@ -66,6 +67,20 @@ static UINT checkEdition(MSIHANDLE session) {
     if (FAILED(SHGetFolderPathW(nullptr, CSIDL_PROGRAM_FILES, nullptr, SHGFP_TYPE_CURRENT, folder)))
         return ERROR_INSTALL_FAILURE;
     const std::wstring exe = std::wstring(folder) + L"\\Praetorian Systems\\mRemoteNG\\mRemoteNG.exe";
+    // Read-only preflight. An existing restriction must not disappear into
+    // interactive mode when the old or new MSI services the launcher.
+    const auto binding = std::wstring(folder) + L"\\Praetorian Systems\\mRemoteNG\\mRemoteNG.SqlRowVersion.sha256";
+    const DWORD attrs = GetFileAttributesW(binding.c_str());
+    const DWORD err = attrs == INVALID_FILE_ATTRIBUTES ? GetLastError() : ERROR_SUCCESS;
+    const bool absent = err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND;
+    DWORD require = 0, size = sizeof require, kind = 0;
+    const bool protectedMode = RegGetValueW(HKEY_LOCAL_MACHINE,
+        L"SOFTWARE\\Policies\\Praetorian Systems\\mRemoteNG",L"RequireSqlBinding",
+        RRF_RT_REG_DWORD | RRF_SUBKEY_WOW6432KEY,&kind,&require,&size) == ERROR_SUCCESS &&
+        kind == REG_DWORD && size == sizeof require && require == 1;
+    if (MsiSetPropertyW(session, L"UnprotectedSqlBinding",
+            !absent && !protectedMode ? L"1" : nullptr) != ERROR_SUCCESS) return ERROR_INSTALL_FAILURE;
+
     bool running = false;
     if (isFile(exe)) {
         HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
@@ -107,6 +122,13 @@ static UINT checkEdition(MSIHANDLE session) {
 
 extern "C" __declspec(dllexport) UINT __stdcall DetectRuntime(MSIHANDLE session) {
     if (checkEdition(session) != ERROR_SUCCESS) return ERROR_INSTALL_FAILURE;
+    // Use a private, fresh identifier. No path or user argument is accepted.
+    GUID tx{};
+    wchar_t id[39]{};
+    if (SUCCEEDED(CoCreateGuid(&tx)) && StringFromGUID2(tx,id,ARRAYSIZE(id)) == ARRAYSIZE(id)) {
+        for (auto action : {L"UndoEditionPin", L"RefreshEditionPin", L"CommitEditionPin"})
+            if (MsiSetPropertyW(session, action, id) != ERROR_SUCCESS) return ERROR_INSTALL_FAILURE;
+    }
     wchar_t root[32768]{}; DWORD bytes=sizeof root;
     bool ok=false;
     if(RegGetValueW(HKEY_LOCAL_MACHINE,L"SOFTWARE\\dotnet\\Setup\\InstalledVersions\\x64",L"InstallLocation",

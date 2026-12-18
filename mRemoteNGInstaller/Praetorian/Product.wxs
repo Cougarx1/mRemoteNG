@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="{90537E85-612D-44CB-BE06-FB362BDC2A93}" Name="$(var.ProductName)" Language="1033" Version="$(var.ProductVersion)" Manufacturer="$(var.Publisher)" UpgradeCode="{0FA41C93-8049-438A-9C30-4FB225B1AC94}">
+  <Product Id="{14CA8EA8-B5B7-41EB-BC33-597644F505A9}" Name="$(var.ProductName)" Language="1033" Version="$(var.ProductVersion)" Manufacturer="$(var.Publisher)" UpgradeCode="{0FA41C93-8049-438A-9C30-4FB225B1AC94}">
     <Package Id="*" InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64" Description="$(var.Description)" Comments="$(var.Description)" />
-    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of [ProductName] is installed." />
+    <!-- All 182 shared file components have the same key paths in 1.1.0-1.1.2.
+         Install and register the replacement before removing the prior product,
+         keeping the old product inside the rollback boundary. -->
+    <MajorUpgrade Schedule="afterInstallExecute" DowngradeErrorMessage="A newer version of [ProductName] is installed." />
     <!-- FindRelatedProducts excludes this ProductCode, so normal repair is allowed. -->
     <Upgrade Id="{0FA41C93-8049-438A-9C30-4FB225B1AC94}">
       <UpgradeVersion Minimum="$(var.ProductVersion)" IncludeMinimum="yes"
@@ -13,11 +16,18 @@
     <Condition Message="Close mRemoteNG (Praetorian Systems Edition) and run setup again.">NOT EditionRunning</Condition>
     <Condition Message="A desktop shortcut with this name already exists. Check its ownership before proceeding.">Installed OR NOT DesktopNameInUse</Condition>
     <Condition Message="Windows Installer rollback must be enabled to upgrade mRemoteNG.">NOT WIX_UPGRADE_DETECTED OR NOT RollbackDisabled</Condition>
+    <Condition Message="Existing SQL binding detected. Ask the administrator to require managed SQL binding before servicing this installation.">NOT UnprotectedSqlBinding OR (Installed AND REMOVE="ALL")</Condition>
     <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
     <Icon Id="mRemoteNG.exe" SourceFile="$(var.HarvestPath)\Icons\mRemoteNG.ico"/>
     <Property Id="ARPPRODUCTICON" Value="mRemoteNG.exe"/>
     <Binary Id="Detector" SourceFile="DetectRuntime.dll"/>
     <CustomAction Id="ReadDesktopRuntime" BinaryKey="Detector" DllEntry="DetectRuntime" Execute="immediate" Return="check"/>
+    <CustomAction Id="UndoEditionPin" BinaryKey="Detector" DllEntry="RefreshEditionPin" Execute="rollback" Impersonate="yes" Return="ignore"/>
+    <CustomAction Id="RefreshEditionPin" BinaryKey="Detector" DllEntry="RefreshEditionPin" Execute="deferred" Impersonate="yes" Return="ignore"/>
+    <CustomAction Id="CommitEditionPin" BinaryKey="Detector" DllEntry="RefreshEditionPin" Execute="commit" Impersonate="yes" Return="ignore"/>
+    <!-- Rebuilt DLLs may differ byte-for-byte at the same PE version. Keep
+         newer files protected and preserve normal clean and repair behavior. -->
+    <SetProperty Id="REINSTALLMODE" Value="emus" Before="CostInitialize" Sequence="both">NOT Installed AND WIX_UPGRADE_DETECTED AND NOT REMOVE</SetProperty>
     <UIRef Id="WixUI_Common"/>
     <EnsureTable Id="ControlCondition"/>
     <UI>
@@ -47,14 +57,41 @@
       <!-- Administrative extraction does not install the product. -->
       <AdminUISequence><Show Dialog="InstallComplete" OnExit="success">0</Show></AdminUISequence>
     </UI>
-    <InstallExecuteSequence><Custom Action="ReadDesktopRuntime" Before="LaunchConditions">1</Custom></InstallExecuteSequence>
+    <InstallExecuteSequence>
+      <Custom Action="ReadDesktopRuntime" Before="LaunchConditions">1</Custom>
+      <!-- Convert the existing pin while the old product is still registered.
+           Rollback uses a private copy of the direct link in this transaction. -->
+      <Custom Action="UndoEditionPin" Sequence="6497">NOT Installed AND WIX_UPGRADE_DETECTED AND NOT REMOVE</Custom>
+      <Custom Action="RefreshEditionPin" Sequence="6498">NOT Installed AND WIX_UPGRADE_DETECTED AND NOT REMOVE</Custom>
+      <Custom Action="CommitEditionPin" Sequence="6499">NOT Installed AND WIX_UPGRADE_DETECTED AND NOT REMOVE</Custom>
+      <InstallExecute Sequence="6500">1</InstallExecute>
+      <!-- The 1.1.2 uninstall removes both public links by filename at 6501.
+           Queue their MSI-managed replacements after removal, before finalize. -->
+      <CreateShortcuts Sequence="6502"/>
+    </InstallExecuteSequence>
     <Condition Message="Install Microsoft .NET 10 Desktop Runtime x64, version 10.0.16 or a later 10.0 servicing release, then run this installer again.">Installed OR (VersionNT64 AND PathBDesktopReady)</Condition>
     <Directory Id="TARGETDIR" Name="SourceDir">
       <Directory Id="ProgramFiles64Folder"><Directory Id="PublisherDir" Name="$(var.Publisher)"><Directory Id="INSTALLDIR" Name="$(var.ProductName)"/></Directory></Directory>
       <Directory Id="DesktopFolder"/>
       <Directory Id="ProgramMenuFolder"><Directory Id="EditionMenu" Name="$(var.Publisher)"/></Directory>
     </Directory>
-    <Feature Id="Application" Title="$(var.ProductName)" Level="1"><ComponentGroupRef Id="Payload"/></Feature>
+    <!-- Keep the file component independent of per-user shortcut repair (ICE43/57).
+         ALLUSERS resolves both shell folders to their common locations. -->
+    <DirectoryRef Id="EditionMenu">
+      <Component Id="EditionLinks" Guid="{CA3F21EB-40CC-458E-9452-3DB77D56D67A}" Win64="yes">
+        <RegistryValue Root="HKCU" Key="Software\Praetorian Systems\mRemoteNG\Installer" Name="Links" Type="string" Value="[ProductCode]" KeyPath="yes"/>
+        <Shortcut Id="LaunchEditor" Name="$(var.ProductName)" Description="$(var.Description)"
+                  Target="[INSTALLDIR]mRemoteNG.exe" WorkingDirectory="INSTALLDIR" Advertise="no">
+          <ShortcutProperty Key="System.AppUserModel.ID" Value="PraetorianSystems.mRemoteNG"/>
+        </Shortcut>
+        <Shortcut Id="LaunchDesktop" Directory="DesktopFolder" Name="$(var.ProductName) - $(var.Publisher)"
+                  Description="$(var.Description)" Target="[INSTALLDIR]mRemoteNG.exe" WorkingDirectory="INSTALLDIR" Advertise="no">
+          <ShortcutProperty Key="System.AppUserModel.ID" Value="PraetorianSystems.mRemoteNG"/>
+        </Shortcut>
+        <RemoveFolder Id="RemoveEditionMenu" On="uninstall"/>
+      </Component>
+    </DirectoryRef>
+    <Feature Id="Application" Title="$(var.ProductName)" Level="1"><ComponentGroupRef Id="Payload"/><ComponentRef Id="EditionLinks"/></Feature>
   </Product>
 </Wix>
 

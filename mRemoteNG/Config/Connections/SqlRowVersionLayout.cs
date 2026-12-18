@@ -4,19 +4,23 @@ using System.IO;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.Win32;
 using Microsoft.Data.SqlClient;
 
 namespace mRemoteNG.Config.Connections;
 
-// Keep the decision outside the shared database. No binding is shipped. An administrator
-// can pin one separately qualified, exclusively managed source beside the application.
+// Never store a write decision in the shared database. Administrator policy takes precedence.
 [SupportedOSPlatform("windows")]
 internal static class SqlRowVersionLayout
 {
     private static string BindingFile => Path.Combine(
         Path.GetDirectoryName(typeof(SqlRowVersionLayout).Assembly.Location)!, "mRemoteNG.SqlRowVersion.sha256");
 
-    internal static bool Configured => File.Exists(BindingFile);
+    // Ordered names, types, sizes, identity, nullability, collation and default expressions.
+    // Only this lab-qualified contract is eligible for interactive authorization.
+    internal const string QualifiedShape = "504B6739F64B899DB79907FFA0A1DCED162B28FE0EF7E3110C797B9783616C8A";
+    internal sealed record Approval(string Fingerprint, string Account);
+    internal sealed record Access(string Binding, Approval? Offer);
 
     // Names, ordering, storage, collation, generated fields and defaults are all part
     // of the pin. Indexes and object/column permissions are checked independently.
@@ -27,7 +31,7 @@ internal static class SqlRowVersionLayout
           OR ISNULL(OBJECT_ID(N'tblRoot'),-1)<>@r OR ISNULL(OBJECT_ID(N'tblCons'),-1)<>@c
           OR ISNULL(OBJECT_ID(N'tblUpdate'),-1)<>@u
           OR OBJECT_ID(N'dbo.tblExternalTools',N'U') IS NULL
-          OR DATABASEPROPERTYEX(DB_NAME(),'Updateability')<>N'READ_WRITE'
+          OR ISNULL(CONVERT(nvarchar(60),DATABASEPROPERTYEX(DB_NAME(),'Updateability')),N'')<>N'READ_WRITE'
           OR EXISTS (SELECT 1 FROM sys.tables WHERE object_id IN (@r,@c,@u)
                      AND (temporal_type<>0 OR is_memory_optimized=1))
           OR EXISTS (SELECT 1 FROM sys.triggers WHERE parent_id IN (@r,@c,@u) AND is_disabled=0)
@@ -65,10 +69,11 @@ internal static class SqlRowVersionLayout
           FROM sys.columns c LEFT JOIN sys.default_constraints dc ON c.default_object_id=dc.object_id
           WHERE c.object_id IN (@r,@c,@u) ORDER BY t,c.column_id FOR JSON PATH))),2),
           SUSER_SNAME(),USER_NAME(),CONVERT(nvarchar(128),SERVERPROPERTY('ServerName')),DB_NAME(),
-          @r,@c,@u;
+          @r,@c,@u,DB_ID(),CONVERT(nvarchar(30),create_date,126)
+          FROM sys.databases WHERE database_id=DB_ID();
         """;
 
-    private static string ComputeBinding(SqlConnection db, SqlTransaction? tx)
+    private static (string Pin, string Shape, string Account) ComputeBinding(SqlConnection db, SqlTransaction? tx)
     {
         using var cmd = new SqlCommand(Inspect, db, tx);
         using var reader = cmd.ExecuteReader();
@@ -80,7 +85,8 @@ internal static class SqlRowVersionLayout
             if (reader.IsDBNull(i)) throw new SqlWriterException("SQL identity is incomplete. Verify the login and database user.");
             identity.Append('\0').Append(reader.GetValue(i));
         }
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity.ToString())));
+        return (Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity.ToString()))),
+            reader.GetString(0), reader.GetString(1));
     }
 
     // Only the current Windows identity can request a fingerprint. This command
@@ -91,14 +97,72 @@ internal static class SqlRowVersionLayout
         ArgumentException.ThrowIfNullOrWhiteSpace(database);
         using var connector = new DatabaseConnectors.MSSqlDatabaseConnector(server, database, "", "");
         connector.Connect();
-        return ComputeBinding((SqlConnection)connector.DbConnection(), null);
+        return ComputeBinding((SqlConnection)connector.DbConnection(), null).Pin;
+    }
+
+    internal static Access Check(SqlConnection db, SqlTransaction tx)
+    {
+        var (pin, shape, account) = ComputeBinding(db, tx);
+        string? policy;
+        try { policy = File.ReadAllText(BindingFile).Trim(); }
+        catch (FileNotFoundException) { policy = null; } // Access failures must not bypass policy.
+        return DecideWithPolicy(pin, shape, account, policy,
+            Properties.OptionsDBsPage.Default.SQLWriterApproval, MachineRequiresBinding());
+    }
+
+    // This administrator policy lives outside the launcher's MSI component.
+    // Never cache it. A grant must be current on both load and save.
+    private static bool MachineRequiresBinding()
+    {
+        try
+        {
+            using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+            using var key = machine.OpenSubKey(@"SOFTWARE\Policies\Praetorian Systems\mRemoteNG", false);
+            const string name = "RequireSqlBinding";
+            if (key == null || !Array.Exists(key.GetValueNames(), x => string.Equals(x, name, StringComparison.OrdinalIgnoreCase)))
+                return false;
+            if (key.GetValueKind(name) != RegistryValueKind.DWord)
+                throw new SqlWriterException("Invalid administrator SQL policy. Contact the administrator.");
+            return ValidatePolicy(key.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames));
+        }
+        catch (System.Security.SecurityException)
+        {
+            throw new SqlWriterException("Cannot verify administrator SQL policy. Contact the administrator.");
+        }
+    }
+
+    internal static bool ValidatePolicy(object? value) => value switch
+    {
+        0 => false,
+        1 => true,
+        _ => throw new SqlWriterException("Invalid administrator SQL policy. Contact the administrator.")
+    };
+
+    internal static Access DecideWithPolicy(string pin, string shape, string account, string? policy,
+        string? approved, bool requireBinding)
+    {
+        if (requireBinding && policy == null)
+            throw new SqlWriterException("Administrator SQL binding required. Verify the source before rebinding.");
+        return Decide(pin, shape, account, policy, approved);
+    }
+
+    internal static Access Decide(string pin, string shape, string account, string? policy, string? approved)
+    {
+        if (policy != null)
+        {
+            if (policy != pin)
+                throw new SqlWriterException("SQL binding mismatch. Verify the source, account and schema before rebinding.");
+            return new Access("managed:" + pin, null);
+        }
+        if (shape != QualifiedShape)
+            throw new SqlWriterException("This SQL layout has not been qualified for interactive editing.");
+        return new Access("user:" + pin, approved == pin ? null : new Approval(pin, account));
     }
 
     internal static string Require(SqlConnection db, SqlTransaction tx)
     {
-        var pin = ComputeBinding(db, tx);
-        if (!Configured || !string.Equals(File.ReadAllText(BindingFile).Trim(), pin, StringComparison.Ordinal))
-            throw new SqlWriterException("SQL binding mismatch. Verify the source, account and schema before rebinding.");
-        return pin;
+        var access = Check(db, tx);
+        if (access.Offer != null) throw new SqlWriterException("SQL write approval changed. Reload before saving.");
+        return access.Binding;
     }
 }

@@ -119,7 +119,7 @@ namespace mRemoteNG.Config.Settings.Registry
             ApplySlowClickRenameEnabled();
             ApplyRdpReconnectionCount();
             ApplyConRDPOverallConnectionTimeout();
-            ApplyAutoSaveEveryMinutes();
+            // The timer reads policy synchronously without writing it into the user profile.
         }
 
         private void ApplySingleClickOnConnectionOpensIt()
@@ -180,12 +180,6 @@ namespace mRemoteNG.Config.Settings.Registry
         {
             if (ConRDPOverallConnectionTimeout.IsValid)
                 Properties.Settings.Default.ConRDPOverallConnectionTimeout = ConRDPOverallConnectionTimeout.Value;
-        }
-
-        private void ApplyAutoSaveEveryMinutes()
-        {
-            if (AutoSaveEveryMinutes.IsValid)
-                Properties.OptionsBackupPage.Default.AutoSaveEveryMinutes = AutoSaveEveryMinutes.Value;
         }
     }
 }

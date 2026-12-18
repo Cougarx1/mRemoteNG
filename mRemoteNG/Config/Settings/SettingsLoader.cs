@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 using WeifenLuo.WinFormsUI.Docking;
@@ -118,9 +118,7 @@ namespace mRemoteNG.Config.Settings
 
         private void SetAutoSave()
         {
-            if (Properties.OptionsConnectionsPage.Default.AutoSaveEveryMinutes <= 0) return;
-            MainForm.tmrAutoSave.Interval = Properties.OptionsConnectionsPage.Default.AutoSaveEveryMinutes * 60000;
-            MainForm.tmrAutoSave.Enabled = true;
+            AutoSaveInterval.Apply(MainForm.tmrAutoSave, AutoSaveInterval.Current());
         }
 
         private void SetKioskMode()
@@ -142,22 +140,8 @@ namespace mRemoteNG.Config.Settings
 
         private void EnsureSettingsAreSavedInNewestVersion()
         {
-            // TODO: is this ever true and run?
-            if (Properties.App.Default.DoUpgrade)
-                UpgradeSettingsVersion();
-        }
-
-        private void UpgradeSettingsVersion()
-        {
-            try
-            {
-                Properties.Settings.Default.Save();
-                Properties.Settings.Default.Upgrade();
-            }
-            catch (Exception ex)
-            {
-                _messageCollector.AddExceptionMessage("Settings.Upgrade() failed", ex);
-            }
+            // The complete profile has already been migrated before startup.
+            if (!Properties.App.Default.DoUpgrade) return;
 
             Properties.App.Default.DoUpgrade = false;
 

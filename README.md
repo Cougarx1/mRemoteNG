@@ -1,3 +1,7 @@
+# mRemoteNG 1.1.3 · Isolated engineering candidate
+
+See [candidate changes and limitations](RELEASE-NOTES.md) and the [SQL access guide](mRemoteNGInstaller/Praetorian/SQL-BINDING.md). Release and operational use are blocked. The links below describe the previous public release.
+
 <p align="center"><img src="branding/PraetorianSystems/PS_Logo.png" width="88" alt="Praetorian Systems"></p>
 
 # mRemoteNG 1.1.2 · Praetorian Systems Edition

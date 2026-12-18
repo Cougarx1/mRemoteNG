@@ -125,13 +125,16 @@ internal sealed class SqlRowVersionStore
         return Children(rows).SequenceEqual(Children(view));
     }
 
-    internal static SqlRowVersionStore Capture(RootNodeInfo root, SqlConnection db, DataTable loaded)
+    internal static SqlRowVersionStore? Capture(RootNodeInfo root, SqlConnection db, DataTable loaded)
     {
         if (db.State != ConnectionState.Open) db.Open();
         using var tx = db.BeginTransaction(IsolationLevel.Serializable);
         if (!RootMatches(root, db, tx, false)) throw Conflict();
         var rows = ReadRows(db, tx, false);
-        string pin = SqlRowVersionLayout.Require(db, tx);
+        var access = SqlRowVersionLayout.Check(db, tx);
+        using var markerCount = new SqlCommand("SELECT COUNT_BIG(*) FROM dbo.tblUpdate", db, tx);
+        if ((long)markerCount.ExecuteScalar()! > 1)
+            throw new SqlWriterException("SQL has more than one update marker. Check the database before editing.");
         tx.Commit();
         if (!SameRows(rows, loaded)) throw Conflict();
         ValidateTree(rows);
@@ -150,7 +153,13 @@ internal sealed class SqlRowVersionStore
         schema.Columns.Add("OverrideAliasPort", typeof(bool));
         var view = Project(root, schema, new SaveFilter());
         VerifyProjection(rows, view);
-        return new SqlRowVersionStore(pin, root, rows, view, schema);
+        if (access.Offer != null)
+        {
+            root.SqlWriterOffer = access.Offer;
+            root.SqlViewReason = "Confirm exclusive writing in SQL Server options";
+            return null;
+        }
+        return new SqlRowVersionStore(access.Binding, root, rows, view, schema);
     }
 
     internal static bool SameValue(object a, object b) =>

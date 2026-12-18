@@ -7,6 +7,7 @@ using mRemoteNG.Properties;
 using mRemoteNG.Resources.Language;
 using System.Runtime.Versioning;
 using mRemoteNG.Config.Settings.Registry;
+using AutoSaveInterval = mRemoteNG.Config.Settings.AutoSaveInterval;
 
 namespace mRemoteNG.UI.Forms.OptionsPages
 {
@@ -15,6 +16,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
     {
         #region Private Fields
         private OptRegistryConnectionsPage pageRegSettingsInstance;
+        private int? _displayedInterval;
 
         #endregion
 
@@ -90,7 +92,8 @@ namespace mRemoteNG.UI.Forms.OptionsPages
 
             numRdpReconnectionCount.Value = Convert.ToDecimal(Settings.Default.RdpReconnectionCount);
             numRDPConTimeout.Value = Convert.ToDecimal(Settings.Default.ConRDPOverallConnectionTimeout);
-            numAutoSave.Value = Convert.ToDecimal(Properties.OptionsBackupPage.Default.AutoSaveEveryMinutes);
+            _displayedInterval = AutoSaveInterval.Current();
+            numAutoSave.Value = _displayedInterval.Value;
 
             // Load ConfirmCloseConnection setting
             switch (Settings.Default.ConfirmCloseConnection)
@@ -143,16 +146,15 @@ namespace mRemoteNG.UI.Forms.OptionsPages
 
             Properties.Settings.Default.RdpReconnectionCount = (int)numRdpReconnectionCount.Value;
             Properties.Settings.Default.ConRDPOverallConnectionTimeout = (int)numRDPConTimeout.Value;
-            Properties.OptionsBackupPage.Default.AutoSaveEveryMinutes = (int)numAutoSave.Value;
-            if (Properties.OptionsBackupPage.Default.AutoSaveEveryMinutes > 0)
+            int minutes = (int)numAutoSave.Value;
+            int? policy = AutoSaveInterval.ReadPolicy();
+            if (AutoSaveInterval.Edited(_displayedInterval, minutes, policy))
             {
-                FrmMain.Default.tmrAutoSave.Interval = Properties.OptionsBackupPage.Default.AutoSaveEveryMinutes * 60000;
-                FrmMain.Default.tmrAutoSave.Enabled = true;
+                Properties.OptionsBackupPage.Default.AutoSaveEveryMinutes = minutes;
+                Properties.OptionsConnectionsPage.Default.AutoSaveEveryMinutes = minutes;
+                _displayedInterval = minutes;
             }
-            else
-            {
-                FrmMain.Default.tmrAutoSave.Enabled = false;
-            }
+            AutoSaveInterval.Apply(FrmMain.Default.tmrAutoSave, AutoSaveInterval.Current(policy));
 
             // Save ConfirmCloseConnection setting
             if (radCloseWarnNever.Checked)

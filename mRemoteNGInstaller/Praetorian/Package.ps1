@@ -37,31 +37,12 @@ try {
  $ns=$doc.DocumentElement.NamespaceURI
  $launcher=@($doc.GetElementsByTagName('File',$ns)|Where-Object {$_.Source -ceq '$(var.HarvestPath)\mRemoteNG.exe'})
  if($launcher.Count -ne 1){throw 'Unexpected application entry point'}
- $s=$doc.CreateElement('Shortcut',$ns)
- foreach($pair in @(@('Id','LaunchEditor'),@('Name','$(var.ProductName)'),@('Directory','EditionMenu'),@('Description','$(var.Description)'),@('Advertise','yes'),@('Icon','mRemoteNG.exe'),@('IconIndex','0'),@('WorkingDirectory','INSTALLDIR'))){$s.SetAttribute($pair[0],$pair[1])}
- # Match ProgramRoot.AppUserModelId so Start and the running window share an identity.
- $appId=$doc.CreateElement('ShortcutProperty',$ns)
- $appId.SetAttribute('Key','System.AppUserModel.ID')
- $appId.SetAttribute('Value','PraetorianSystems.mRemoteNG')
- [void]$s.AppendChild($appId)
- [void]$launcher[0].AppendChild($s)
- # Two advertised shortcuts, both owned by the launcher component. No wildcard cleanup.
- $desktop=$s.CloneNode($true)
- $desktop.SetAttribute('Id','LaunchDesktop')
- $desktop.SetAttribute('Directory','DesktopFolder')
- $desktop.SetAttribute('Name','$(var.ProductName) - $(var.Publisher)')
- [void]$launcher[0].AppendChild($desktop)
  # A local SQL authorization must never survive a new launcher or removal.
  $binding=$doc.CreateElement('RemoveFile',$ns)
  $binding.SetAttribute('Id','ClearSqlRowVersionBinding')
  $binding.SetAttribute('Name','mRemoteNG.SqlRowVersion.sha256')
  $binding.SetAttribute('On','both')
  [void]$launcher[0].ParentNode.AppendChild($binding)
- $removeMenu=$doc.CreateElement('RemoveFolder',$ns)
- $removeMenu.SetAttribute('Id','RemoveEditionMenu')
- $removeMenu.SetAttribute('Directory','EditionMenu')
- $removeMenu.SetAttribute('On','uninstall')
- [void]$launcher[0].ParentNode.AppendChild($removeMenu)
  $native=@($doc.GetElementsByTagName('File',$ns) | Where-Object { $_.Source -like '*\native\e_sqlite3.dll' })
  if($native.Count -ne 3){throw 'Review the SQLite runtime inventory'}
  # Keep the native PE file versions. Do not synthesize a language absent from the binaries.

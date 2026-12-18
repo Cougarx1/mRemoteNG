@@ -88,15 +88,17 @@ namespace mRemoteNG.Config.Connections
                     SqlRowBaseline.Project(root, dataTable, new SaveFilter()), root.PasswordString,
                     SqlRowBaseline.Source(connector.DbConnection()));
             }
-            if (metaData.LegacyLayoutRoot && metaData.ConfVersion != new Version(3, 1) &&
-                !Properties.OptionsDBsPage.Default.SQLReadOnly && SqlRowVersionLayout.Configured &&
+            if (metaData.LegacyLayoutRoot && Properties.OptionsDBsPage.Default.SQLReadOnly)
+                root.SqlViewReason = "Read only selected";
+            if (metaData.LegacyLayoutRoot && (metaData.ConfVersion == new Version(3, 2) ||
+                metaData.ConfVersion == new Version(3, 6)) && !Properties.OptionsDBsPage.Default.SQLReadOnly &&
                 connector.DbConnection() is Microsoft.Data.SqlClient.SqlConnection db)
             {
                 try
                 {
                     SqlRowBaseline.SetKey(dataTable);
                     root.VersionedStore = SqlRowVersionStore.Capture(root, db, dataTable);
-                    root.SqlLegacyLayoutViewOnly = false;
+                    root.SqlLegacyLayoutViewOnly = root.VersionedStore == null;
                 }
                 catch (Exception ex) when (ex is System.Data.DataException or System.Data.Common.DbException
                     or System.IO.IOException or UnauthorizedAccessException or ArgumentException or
