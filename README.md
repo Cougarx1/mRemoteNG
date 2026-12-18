@@ -1,39 +1,45 @@
-# mRemoteNG 1.1.3 · Isolated engineering candidate
-
-See [candidate changes and limitations](RELEASE-NOTES.md) and the [SQL access guide](mRemoteNGInstaller/Praetorian/SQL-BINDING.md). Release and operational use are blocked. The links below describe the previous public release.
-
 <p align="center"><img src="branding/PraetorianSystems/PS_Logo.png" width="88" alt="Praetorian Systems"></p>
 
-# mRemoteNG 1.1.2 · Praetorian Systems Edition
+# mRemoteNG 1.1.3 · Praetorian Systems Edition
 
-[Download the Windows x64 installer](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.2/mRemoteNG-1.1.2-x64.msi) · [SHA-256](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.2/mRemoteNG-1.1.2-x64.msi.sha256) · [Source](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.2/mRemoteNG-1.1.2-source.zip) · [Notices](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.2/mRemoteNG-1.1.2-notices.txt) · [Release notes](https://github.com/Cougarx1/mRemoteNG/releases/tag/v1.1.2)
+Manage remote connections on Windows x64 with local XML files or a compatible SQL Server database. Praetorian Systems Edition builds on [mRemoteNG](https://github.com/mRemoteNG/mRemoteNG) and uses its own version numbers.
 
-Use [Install or update](#install-or-update) to check prerequisites and publisher trust. Keep the [distribution information](DISTRIBUTION.md) and accompanying notices with the installer.
+[**Download Windows x64 with installer, source and notices**](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.3/mRemoteNG-1.1.3-x64.zip) · [Installer SHA-256](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.3/mRemoteNG-1.1.3-x64.msi.sha256) · [Source and notices](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.3/mRemoteNG-1.1.3-source-and-notices.zip) · [All checksums](https://github.com/Cougarx1/mRemoteNG/releases/download/v1.1.3/SHA256SUMS.txt)
 
-This product includes software developed by vbAccelerator ( http://vbaccelerator.com/).
+[1.1.3 release notes](https://github.com/Cougarx1/mRemoteNG/releases/tag/v1.1.3) · [SQL access guide](mRemoteNGInstaller/Praetorian/SQL-BINDING.md) · [Distribution information](DISTRIBUTION.md) · [Credits](CREDITS.md) · [License](COPYING.txt)
 
-Local XML and compatible SQL Server 3.1 databases support editing. Legacy 3.0 and reduced 3.1 databases open for viewing only. Reduced 3.2 and 3.6 databases open read-only by default. Editing them requires a separately qualified database, an [administrator-installed binding](mRemoteNGInstaller/Praetorian/SQL-BINDING.md) and exclusive write access for Praetorian. Setup clears the binding on launcher installation, full repair and removal. Opening a database does not migrate it. MySQL remains in development.
+## Known issue with existing taskbar pins
 
-Native 3.1 saves preserve changes to other records and detect conflicts on the same record. On a bound reduced database, any stale snapshot blocks saving the whole tree. Export a private recovery copy before reloading and reapplying edits. Validation used synthetic data with LocalDB and encrypted TCP on one machine. Separate workstations, representative network performance and recovery during Windows sign-out remain unverified.
+**If you use an installer-created 1.1.2 taskbar pin, expect to re-pin it after an elevated or silent upgrade, even if setup rolls back.** Windows may still display the old button after removing the active shortcut.
 
-Newly saved SQL login passwords use Windows user protection. Shared destination, gateway and proxy passwords use the legacy format. With the default root password, database readers can recover those passwords. Restrict database access to trusted users and avoid storing shared credentials.
+A completed elevated silent upgrade with the preceding installer lost that pin. The signed B6 installer encountered the same pin conversion error during a forced rollback and did not restore the active shortcut. No ordinary installation or upgrade of the signed B6 package completed during qualification.
 
-The default color, gateway inheritance, drive redirection and OpenBao settings load on startup. During a blocked save, export a recovery copy and stay open. Windows session end attempts a private session-recovery XML file in the settings directory when edits are pending. A forced termination can prevent that copy. Open recovery files separately and review them before merging changes.
+**If your old button stops working**
 
-**Known issue for 1.1.2** — WebView2 can keep temporary browser files open during cleanup. Some files may remain. A fix is scheduled for a subsequent maintenance release.
+1. Let setup or rollback finish. Open **Start → Praetorian Systems → mRemoteNG** or the **mRemoteNG - Praetorian Systems** desktop shortcut.
+2. Confirm the installed version opens with your expected connections. After a rollback, this may be the previous version.
+3. Right-click the stale mRemoteNG button and choose **Unpin from taskbar** if available. Right-click the working Start shortcut and choose **More → Pin to taskbar**. On the desktop shortcut, use **Show more options → Pin to taskbar** if needed.
 
-**Multi-Remote Next Generation Connection Manager** for Windows x64. Published by **Praetorian Systems**, this edition builds on the open-source mRemoteNG project. Its version numbers are independent of upstream releases.
-
-[Releases and downloads](https://github.com/Cougarx1/mRemoteNG/releases) · [What's changed](CHANGELOG.md) · [Credits](CREDITS.md) · [License](COPYING.txt)
+If neither installed shortcut opens the client, keep the installer log and contact your administrator. The re-pinning steps are a suggested workaround and were not tested on B6.
 
 ## Install or update
 
-1. Use a supported x64 Windows system. Install the [Microsoft .NET 10 Desktop Runtime for x64](https://dotnet.microsoft.com/download/dotnet/10.0) at 10.0.16 or a later 10.0 servicing level and the [Microsoft Visual C++ x64 Redistributable](https://aka.ms/vs/18/release/vc_redist.x64.exe). RDP requires the Windows Remote Desktop client control.
-2. Download the Windows x64 installer and checksum from the [1.1.2 release](https://github.com/Cougarx1/mRemoteNG/releases/tag/v1.1.2). Verify the Praetorian Systems publisher and timestamp before running the file. The private signing chain may be unrecognized outside managed environments. If validation fails, stop and consult your administrator. Compare the published SHA-256 with the output of `Get-FileHash .\mRemoteNG-1.1.2-x64.msi`. Use this repository for manual updates. The upstream updater is disabled.
-3. Back up connection files, settings and recovery material. Resolve pending saves before closing the app. Close mRemoteNG and run the 1.1.2 MSI directly over 1.1.1. Direct upgrades from 1.1.0 have not been qualified. Keep the existing installation in place. Run the MSI with administrator approval and launch **Praetorian Systems → mRemoteNG** from Start or **mRemoteNG - Praetorian Systems** on the desktop.
-4. For unattended installation from an elevated prompt, run `msiexec /i mRemoteNG-1.1.2-x64.msi /qn /L*v install.log`. Use Windows Installed apps to repair or remove this edition. Keep a backup before reverting. Older clients may be unable to read saved database credentials.
+1. Use Windows x64 with the [x64 .NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) at 10.0.16 or a later 10.0 servicing level and the [Microsoft Visual C++ x64 Redistributable](https://aka.ms/vs/18/release/vc_redist.x64.exe). RDP requires the Windows Remote Desktop client control.
+2. Verify the MSI checksum, Praetorian Systems publisher and timestamp. The signing chain is private. Stop and consult your administrator if the signature cannot be validated.
+3. Back up settings and connections, resolve pending saves and close the client. Review the [1.1.3 installation and qualification limits](https://github.com/Cougarx1/mRemoteNG/releases/tag/v1.1.3) first. Keep the default path and run the MSI directly over 1.1.2. Start the installed version from Start or the desktop.
+4. Check your selected source and personal preferences after upgrading. Explicitly saved 1.1.2 values, including defaults, take precedence over older settings. Review the autosave interval under **File → Options → Connections**.
 
-The default installation directory is `%ProgramFiles%\Praetorian Systems\mRemoteNG`. This edition keeps its own profile under `%APPDATA%\Praetorian Systems\mRemoteNG` and local data under `%LOCALAPPDATA%\Praetorian Systems\mRemoteNG`. A fresh profile starts with local XML storage and SQL disabled.
+The installation directory defaults to `%ProgramFiles%\Praetorian Systems\mRemoteNG`. Profiles use `%APPDATA%\Praetorian Systems\mRemoteNG` and `%LOCALAPPDATA%\Praetorian Systems\mRemoteNG`. A fresh profile starts with XML and SQL disabled. Use this repository for manual updates.
+
+## SQL editing in 1.1.3
+
+On eligible reduced 3.2 and 3.6 rowversion sources, a per-user prompt can enable writing when no machine binding or policy requires administrator authorization. In **File → Options → SQL Server**, clear **Read only** and select **Apply**. Confirm only after the database owner has established backup and recovery, appropriate grants and exclusive Praetorian writing. Applying **Read only** revokes that source’s saved approval. No automatic schema migration occurs. Legacy 3.0 and reduced 3.1 remain view-only. Native 3.1 requires revision and alias-port metadata.
+
+A machine binding takes precedence. Set and retain `RequireSqlBinding` before servicing a managed installation. Setup clears the binding on launcher servicing. Rebind before relying on managed writes. Removing the policy can reactivate a saved approval. Read the [administrator guide](mRemoteNGInstaller/Praetorian/SQL-BINDING.md) before changing this configuration. The installed SQL evidence covers a running, isolated LocalDB fixture. Production use needs a separate operational decision.
+
+The [release page](https://github.com/Cougarx1/mRemoteNG/releases/tag/v1.1.3) supersedes the candidate status and upgrade guidance in the installed Release-notes.txt and the archived README. Keep the full third-party notices, PuTTY license and Windows SDK terms with the installer. The combined licensing and downstream redistribution terms remain unresolved. The VNC source match awaits confirmation. Review the component terms before redistributing. See SOURCE-GUIDE.txt in the accompanying source and notices packet for the revision details.
+
+This product includes software developed by vbAccelerator ( http://vbaccelerator.com/).
 
 ## Working with connections
 
